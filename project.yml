@@ -1,0 +1,37 @@
+# XcodeGen proje tanımı. Mac'te:  brew install xcodegen && xcodegen generate
+name: OrtakKafe
+options:
+  bundleIdPrefix: com.SENIN
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: tr
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  OrtakKafe:
+    type: application
+    platform: iOS
+    sources:
+      - path: OrtakKafe
+    settings:
+      base:
+        PRODUCT_NAME: OrtakKafe
+        # App Store Connect'teki Bundle ID ile aynı olmalı:
+        PRODUCT_BUNDLE_IDENTIFIER: com.SENIN.ortakkafe
+        INFOPLIST_FILE: Support/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Support/OrtakKafe.entitlements
+        CODE_SIGN_STYLE: Automatic
+        # Apple Developer hesabındaki Team ID (10 karakter):
+        DEVELOPMENT_TEAM: ""
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTS_MACCATALYST: NO
+    scheme: {}
+    dependencies:
+      - sdk: GameKit.framework
+      - sdk: SpriteKit.framework
