@@ -136,7 +136,7 @@ NET.on(m=>{
     else if(m.t==='bye'&&m.host){hostLost=true;$('#netLost').hidden=false}
   }
 });
-addEventListener('pagehide',()=>NET.send({t:'bye',id:ME.id,host:HOST?1:0}));
+addEventListener('pagehide',()=>{if(HOST)store();NET.send({t:'bye',id:ME.id,host:HOST?1:0})});
 if(!HOST){NET.send({t:'hi',id:ME.id,n:ME.name,name:ME.name});setInterval(()=>{if(performance.now()-lastSnapAt>2500)NET.send({t:'hi',id:ME.id,name:ME.name})},2000);if(ONL.first)applySnap(ONL.first)}
 $('#mapBtn').hidden=true;
 $('#title').hidden=true;paused=false;last=performance.now();actx();
