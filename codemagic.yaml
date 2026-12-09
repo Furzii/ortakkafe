@@ -1,30 +1,76 @@
-# Mac'in yoksa: Codemagic (codemagic.io) bu projeyi bulutta derleyip
-# doğrudan TestFlight'a yükleyebilir. Ayrıntılar README.md içinde.
+# Lale Kahvesi Online · Codemagic iOS derleme ve App Store Connect'e yükleme
+# Değiştirmen gereken 3 yer var, hepsi "DEĞİŞTİR" yazan satırlarda.
+# Uygulama yalnızca iPhone içindir (iPad ekran görüntüsü gerekmez).
 workflows:
-  ios-testflight:
-    name: iOS - TestFlight
-    instance_type: mac_mini_m2
+  ios-appstore:
+    name: iOS · App Store
     max_build_duration: 60
+    instance_type: mac_mini_m2
     integrations:
-      app_store_connect: AppStoreKey      # Codemagic'te verdiğin API anahtarı adı
+      app_store_connect: LaleKahvesiKey          # DEĞİŞTİR: Codemagic'e eklediğin API anahtarının adı
     environment:
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.SENIN.ortakkafe
+        bundle_identifier: com.SENINADIN.lalekahvesionline   # DEĞİŞTİR: capacitor.config.json'daki appId ile aynı
+      vars:
+        APP_STORE_APPLE_ID: 0000000000          # DEĞİŞTİR: App Store Connect > Uygulama > Genel Bilgiler > Apple ID
+        ADMOB_APP_ID: ca-app-pub-3940256099942544~1458002511   # Google'ın TEST kimliği; yayında kendi AdMob uygulama kimliğinle değiştir
+      node: 22
       xcode: latest
+      cocoapods: default
     scripts:
-      - name: Xcode projesini oluştur
+      - name: Paketleri kur
+        script: npm install
+      - name: iOS projesini oluştur
         script: |
-          brew install xcodegen
-          xcodegen generate
+          if [ ! -d ios ]; then npx cap add ios --packagemanager CocoaPods; fi
+          npx cap sync ios
+      - name: Info.plist ayarları (AdMob, takip izni, dikey ekran)
+        script: |
+          PLIST=ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Delete :GADApplicationIdentifier" $PLIST 2>/dev/null || true
+          $PB -c "Add :GADApplicationIdentifier string $ADMOB_APP_ID" $PLIST
+          $PB -c "Delete :NSUserTrackingUsageDescription" $PLIST 2>/dev/null || true
+          $PB -c "Add :NSUserTrackingUsageDescription string Bu izin size daha ilgili reklamlar göstermek için kullanılır." $PLIST
+          $PB -c "Delete :ITSAppUsesNonExemptEncryption" $PLIST 2>/dev/null || true
+          $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST
+          $PB -c "Delete :UIRequiresFullScreen" $PLIST 2>/dev/null || true
+          $PB -c "Add :UIRequiresFullScreen bool true" $PLIST
+          $PB -c "Delete :UISupportedInterfaceOrientations" $PLIST 2>/dev/null || true
+          $PB -c "Add :UISupportedInterfaceOrientations array" $PLIST
+          $PB -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $PLIST
+          $PB -c "Delete :UISupportedInterfaceOrientations~ipad" $PLIST 2>/dev/null || true
+          $PB -c "Add :UISupportedInterfaceOrientations~ipad array" $PLIST
+          $PB -c "Add :UISupportedInterfaceOrientations~ipad:0 string UIInterfaceOrientationPortrait" $PLIST
+          $PB -c "Delete :SKAdNetworkItems" $PLIST 2>/dev/null || true
+          $PB -c "Add :SKAdNetworkItems array" $PLIST
+          $PB -c "Add :SKAdNetworkItems:0 dict" $PLIST
+          $PB -c "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string cstr6suwn9.skadnetwork" $PLIST
+      - name: Uygulama ikonu
+        script: |
+          ICONDIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          for f in $ICONDIR/*.png; do cp resources/icon-1024.png "$f"; done
+      - name: Açılış ekranı görseli
+        script: |
+          SPDIR=ios/App/App/Assets.xcassets/Splash.imageset
+          if [ -d "$SPDIR" ]; then for f in $SPDIR/*.png; do cp resources/splash-2732.png "$f"; done; fi
       - name: İmzalama profillerini uygula
         script: xcode-project use-profiles
-      - name: Derleme numarasını artır
-        script: agvtool new-version -all $BUILD_NUMBER
+      - name: Derleme numarası
+        script: |
+          LATEST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          cd ios/App && agvtool new-version -all $((LATEST + 1))
       - name: IPA oluştur
-        script: xcode-project build-ipa --project "OrtakKafe.xcodeproj" --scheme "OrtakKafe"
+        script: |
+          if [ -d ios/App/App.xcworkspace ]; then
+            xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App --archive-xcargs "TARGETED_DEVICE_FAMILY=1"
+          else
+            xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App --archive-xcargs "TARGETED_DEVICE_FAMILY=1"
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration

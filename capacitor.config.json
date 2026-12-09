@@ -1,0 +1,10 @@
+{
+  "appId": "com.SENINADIN.lalekahvesionline",
+  "appName": "Lale Kahvesi Online",
+  "webDir": "www",
+  "backgroundColor": "#1d5f63",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lale Kahvesi Online Gizlilik</title>
+<style>
+/* VOICE: sade, resmi, güven veren
+   IDEA: iyi dizilmiş bir bilgi notu
+   PICTURE: yok; düz metin
+   COLOUR/TYPE: beyaz zemin, koyu mürekkep, tek turkuaz vurgu; sistem yazıları
+   LAYOUT: tek dar sütun */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#1d1d1f,#e9e9ea);--acc:light-dark(#1f6f73,#5cc3c7);--mut:light-dark(#5a5a60,#a0a0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,18px)}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:32px 0 6px;color:var(--acc)}
+p,li{margin:6px 0}.mut{color:var(--mut);font-size:15px}
+a{color:var(--acc)}
+hr{border:0;border-top:1px solid #8884;margin:40px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Lale Kahvesi Online Gizlilik Politikası</h1>
+<p class="mut">Son güncelleme: 6 Aralık 2026</p>
+
+<p>Lale Kahvesi Online bir kafe işletme oyunudur. Hesap açmanı istemez, adını, e-postanı ya da konumunu sormaz.</p>
+
+<h2>Cihazında sakladığımız bilgiler</h2>
+<p>Oyun ilerlemen (para, açılan alanlar, şubeler, ayarlar) yalnızca kendi cihazında saklanır. Bize gönderilmez. Uygulamayı silersen bu bilgiler de silinir.</p>
+
+<h2>Online oyun</h2>
+<p>Arkadaşlarınla oynarken oyunun anlık durumu (karakterlerin konumu, kasa, müşteriler) ve oyunda yazdığın takma ad, aynı odadaki oyunculara Supabase'in canlı bağlantı servisi üzerinden iletilir. Bu bilgiler bir veritabanına kaydedilmez, yalnızca o anda odadaki cihazlara aktarılır. Kafenin kaydı odayı kuran kişinin cihazında tutulur.</p>
+<h2>Reklamlar</h2>
+<p>Oyunda isteğe bağlı ödüllü reklamlar vardır. Reklamları Google AdMob gösterir. AdMob reklam göstermek ve ölçmek için cihaz tanımlayıcıları, IP adresi, cihaz türü ve reklam etkileşimleri gibi bilgileri toplayabilir.</p>
+<ul>
+<li>iPhone'da reklam tanımlayıcısı (IDFA) yalnızca senin izninle kullanılır. İzin vermezsen reklamlar yine çıkar ama kişiselleştirilmez.</li>
+<li>Bu izni istediğin zaman Ayarlar &gt; Gizlilik ve Güvenlik &gt; Takip bölümünden değiştirebilirsin.</li>
+<li>Google'ın bu bilgileri nasıl kullandığı: <a href="https://policies.google.com/technologies/ads">policies.google.com/technologies/ads</a></li>
+</ul>
+
+<h2>Çocuklar</h2>
+<p>Oyun 13 yaş altındaki çocuklara yönelik değildir ve bilerek çocuklardan kişisel bilgi toplamaz.</p>
+
+<h2>Değişiklikler</h2>
+<p>Bu politikayı güncellersek bu sayfadaki tarihi değiştiririz.</p>
+
+<h2>İletişim</h2>
+<p>Sorular için e-posta: ______________________</p>
+
+<hr>
+<h1 style="font-size:26px">Privacy Policy (English)</h1>
+<p>Lale Kahvesi Online is a café management game. It does not ask you to create an account and does not ask for your name, email or location.</p>
+<p><b>Data on your device.</b> Your game progress and settings are stored only on your device and are not sent to us.</p>
+<p><b>Online play.</b> When you play with friends, the live game state (character positions, till, customers) and the nickname you type are relayed to the players in the same room through Supabase's realtime service. This data is not stored in a database; the café's save stays on the device of the player who created the room.</p>
+<p><b>Ads.</b> The game shows optional rewarded ads served by Google AdMob, which may collect device identifiers, IP address, device type and ad interactions to show and measure ads. On iPhone the advertising identifier (IDFA) is used only with your permission. See <a href="https://policies.google.com/technologies/ads">Google's ad policies</a>.</p>
+<p><b>Children.</b> The game is not directed at children under 13.</p>
+<p><b>Contact.</b> Email: ______________________</p>
+</main>
+</body>
+</html>
