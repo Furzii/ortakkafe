@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lale Online">
+<meta name="theme-color" content="#1d5f63">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Lale Kahvesi Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: neşeli, sıcak, İstanbul kahvehanesi
+   IDEA: kuşbakışı bir kahvehane maketi; çini duvarlar, pirinç semaver, kırmızı lale bardaklar
+   PICTURE: oyun alanının kendisi, tüm ekranı kaplar
+   COLOUR/TYPE: turkuaz çini, terakota zemin, pirinç sarısı, çay kızılı; Baloo 2
+   LAYOUT: tam ekran canvas, üstte gün, görev, para ve puan; ofisler alttan açılan kart; bilgisayar ve harita tam ekran */
+:root{--tq:#2e8b8f;--brass:#e8b04a;--tea:#b8361a;--cream:#fff6e6;--ink:#2a1608;--green:#4caf50}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#d9a06a;font:16px/1.35 "Baloo 2",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+button{font-family:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+/* uygulamada kaydı iOS'un kalıcı deposundan geri yükle (tarayıcı deposu silinmişse) */
+(function(){try{var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences,K='lalekahvesi-v4';if(!P||localStorage.getItem(K)||sessionStorage.getItem('prefsync'))return;sessionStorage.setItem('prefsync','1');
+P.get({key:K}).then(function(r){if(r&&r.value){localStorage.setItem(K,r.value);location.reload()}})}catch(e){}})();
+</script>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none;z-index:5}
+.col{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.col.r{align-items:flex-end}
+.pill{pointer-events:auto;background:var(--cream);border-radius:14px;padding:4px 12px;font-weight:800;box-shadow:0 3px 0 #0003;white-space:nowrap}
+.day{display:flex;flex-direction:column;gap:2px;min-width:100px}
+.day i{display:block;height:6px;border-radius:4px;background:#0001;overflow:hidden}.day i b{display:block;height:100%;background:var(--brass)}
+.money{font-size:20px;color:#2d7a2f}
+.star{font-size:15px;color:#a8701f}
+.mapbtn{pointer-events:auto;position:relative;width:48px;height:48px;border:0;border-radius:14px;background:var(--cream);box-shadow:0 3px 0 #0003;cursor:pointer;padding:6px}
+.mapbtn svg{width:100%;height:100%;display:block}
+.mapbtn .lk{position:absolute;right:-4px;bottom:-4px;background:#6a3a1c;color:#fff;border-radius:8px;font-size:11px;font-weight:800;padding:0 5px}
+.mapbtn.ready{animation:glow 1.4s infinite}
+@keyframes glow{50%{box-shadow:0 3px 0 #0003,0 0 0 5px #ffd34d}}
+.mission{pointer-events:auto;cursor:pointer;flex:1;max-width:280px;background:var(--cream);border-radius:14px;padding:4px 10px 6px;box-shadow:0 3px 0 #0003;font-weight:700;font-size:14px;text-align:center}
+.mission .bar{height:8px;border-radius:5px;background:#0001;margin-top:3px;overflow:hidden}.mission .bar b{display:block;height:100%;background:#3fa9d6;transition:width .3s}
+.mission small{color:#8a5a10}
+.tasks{position:fixed;left:62px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;height:44px;border:0;border-radius:22px;padding:0 16px;background:var(--cream);box-shadow:0 3px 0 #0003;font:800 16px "Baloo 2",ui-rounded,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.tasks i{font-style:normal;margin-left:6px;padding:0 7px;border-radius:9px;background:var(--tea);color:#fff;font-size:13px}
+.mrow{display:flex;gap:10px;align-items:center;padding:8px 12px;margin-top:6px;border-radius:12px;background:#f3e2c4;font-size:14px}
+.mrow b{flex:1}.mrow.done{opacity:.55}.mrow.done b{text-decoration:line-through}.mrow.cur{background:#ffe9a8;box-shadow:inset 0 0 0 2px var(--brass)}.mrow.lock b{filter:blur(3px)}
+.ad{position:fixed;inset:0;z-index:30;background:#0d0d12f2;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.ad[hidden]{display:none}.ad .box{width:min(320px,90vw);aspect-ratio:9/12;border-radius:18px;background:linear-gradient(160deg,#2e8b8f,#b8361a);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;padding:20px}
+.ad small{opacity:.7;max-width:320px}.adbtn{background:#5a2ab8!important}
+.gear{position:fixed;left:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:44px;height:44px;border:0;border-radius:50%;background:var(--cream);box-shadow:0 3px 0 #0003;font:800 20px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.banner{position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:6;padding:8px 20px;border-radius:16px;background:var(--tea);color:#fff;font-weight:800;font-size:22px;white-space:nowrap;box-shadow:0 5px 0 #0004;pointer-events:none;animation:pop .35s ease-out}
+.banner[hidden]{display:none}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.sheet,.sum{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
+.sheet{z-index:45}.sum{z-index:9}
+.sheet[hidden],.sum[hidden]{display:none}
+.card{pointer-events:auto;width:100%;max-width:440px;max-height:72vh;overflow:auto;background:var(--cream);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 0 #0002;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40%)}}
+.card h2{margin:0;font-size:26px;line-height:1.1;color:var(--tea)}
+.card .sub{margin:0 0 10px;font-size:14px;opacity:.7}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;margin-top:8px;border-radius:14px;background:#f3e2c4}
+.row b{display:block}.row span{font-size:13px;opacity:.75}
+.row.warn{background:#ffd9cf}
+.seg{display:flex;gap:4px;background:#e8d4b0;border-radius:12px;padding:3px}.row .seg button{min-width:0;height:38px;padding:0 12px;background:transparent;color:var(--ink)}.row .seg button.on{background:var(--tq);color:#fff}
+.kp{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 12px}.kp button{border:0;border-radius:12px;min-height:46px;padding:8px;background:#f3e3c4;color:var(--ink);font:800 14px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}.kp button.on{background:#2a8a4a;color:#fff}.kp button:disabled{opacity:.4}
+.card h3{margin:16px 0 0;font-size:15px;color:#8a5a10;letter-spacing:.02em}.row.ok{background:#dff0d4}
+.pips{font-size:11px;letter-spacing:2px;color:var(--tea)}
+.row button,.close,.btn{min-width:84px;height:44px;border:0;border-radius:12px;background:var(--tq);color:#fff;font:800 16px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer;white-space:nowrap;padding:0 12px}
+.row button:disabled,.btn:disabled{opacity:.4}
+.close{width:100%;margin-top:12px;background:#6a3a1c}
+.x{position:sticky;top:-6px;float:right;z-index:2;width:44px;height:44px;margin:-6px -6px 0 8px;border:0;border-radius:50%;background:#6a3a1c;color:#fff;font:800 20px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 0 #0003}
+.name{display:flex;gap:8px;margin-top:8px}.name input{flex:1;height:44px;border:2px solid #e0c8a0;border-radius:12px;padding:0 12px;font:700 16px "Baloo 2",ui-rounded,system-ui,sans-serif;background:#fff;color:#2a1608;-webkit-text-fill-color:#2a1608;user-select:text;-webkit-user-select:text;color-scheme:light}
+.sum .card{padding-top:6px}
+.handle{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;border:0;background:none;padding:4px 0 8px;cursor:grab;touch-action:none;color:#8a5a10;font:700 13px "Baloo 2",ui-rounded,system-ui,sans-serif}
+.handle i{display:block;width:44px;height:5px;border-radius:3px;background:#d8c0a0}
+.sum.min .body{display:none}
+.sum.min .card{animation:none}
+.toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;background:#2a1608dd;color:#fff;padding:6px 14px;border-radius:12px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none}
+.toast[hidden]{display:none}
+</style>
+<style>
+.title{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 30%,#3aa3a7,#1d5f63 70%)}
+.title[hidden]{display:none}
+.tcard{width:min(360px,100%);text-align:center;color:#fff}
+.tcard svg{width:150px;height:150px;filter:drop-shadow(0 8px 0 #0003)}
+.tcard h1{margin:8px 0 0;font-size:44px;line-height:1;color:#ffe9b0;text-shadow:0 4px 0 #6b1a08;text-wrap:balance}
+.tcard p{margin:6px 0 22px;opacity:.85;font-weight:700}
+.play{width:100%;height:64px;border:0;border-radius:20px;background:var(--tea);color:#fff;font:800 28px "Baloo 2",ui-rounded,system-ui,sans-serif;box-shadow:0 6px 0 #6b1a08;cursor:pointer}
+.play:active{transform:translateY(3px);box-shadow:0 3px 0 #6b1a08}
+.snd{margin-top:12px;height:44px;border:0;border-radius:14px;padding:0 18px;background:#ffffff26;color:#fff;font:700 16px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+</style>
+<div class="title" id="title"><div class="tcard">
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e8b04a"/><circle cx="50" cy="50" r="40" fill="#fff6e6"/><ellipse cx="50" cy="78" rx="22" ry="5" fill="#d8b070"/><path d="M36 22h28c-1 14-9 20-9 28s9 14 10 26H35c1-12 10-18 10-26s-8-14-9-28z" fill="#c2421c" stroke="#8a1f0c" stroke-width="2.5"/><path d="M40 26c2 8 6 12 6 18" stroke="#fff8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+  <h1 id="tName">Lale Kahvesi</h1><p id="tSub"></p>
+  <button class="play" id="play">Oyna</button><br><button class="snd" id="snd">Ses: Açık</button> <button class="snd" id="tSet">⚙ Ayarlar</button>
+</div></div>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <div class="col"><div class="pill day"><span id="dayT">1. gün</span><i><b id="dayB"></b></i></div>
+    <button class="mapbtn" id="mapBtn" aria-label="Türkiye haritası"><svg viewBox="0 0 40 40"><path d="M3 18l6-6 8 1 6-3 8 2 6 3-1 6-6 4-9 1-7 3-6-2-4-4z" fill="#e8b04a" stroke="#8a5a10" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="15" r="3" fill="#b8361a"/></svg><span class="lk" id="mapLk"></span></button></div>
+  <div class="mission" id="mis"><span id="misT"></span><div class="bar"><b id="misB"></b></div></div>
+  <div class="col r"><div class="pill money" id="money">0 ₺</div><div class="pill star" id="star">★ 4.0</div></div>
+</div>
+<button class="gear" id="gear" aria-label="Ayarlar">⚙</button>
+<button class="tasks" id="tasksBtn">Görevler<i id="tasksN">1</i></button>
+<div class="ad" id="ad" hidden><div class="box" id="adBox">Reklam</div><b id="adT">Reklam · 5</b><small>Prototip: gerçek uygulamada burada ödüllü reklam oynar (ör. AdMob). Oyuncu kendi seçtiği için kızmaz.</small><button class="btn" id="adGo" hidden>Ödülü al</button></div>
+<div class="banner" id="banner" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div class="sum" id="sum" hidden><div class="card" id="sumCard"></div></div>
+<div class="sheet" id="sheet" hidden><div class="card" id="card"></div></div>
+
+<style>
+.pc{position:fixed;inset:0;z-index:20;background:#1a1410ee;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+.pc[hidden]{display:none}
+.cas{position:fixed;left:0;right:0;bottom:0;max-height:66vh;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #000a;z-index:22;background:radial-gradient(ellipse at 50% 0%,#3a1a20 0%,#140a0c 70%,#07040a 100%);color:#f6e7c8;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));font-family:"Baloo 2",ui-rounded,system-ui,sans-serif;overflow:auto}
+.cas[hidden]{display:none}
+.cas .ctop{display:flex;align-items:center;gap:8px}.cas .neon{flex:1;font:800 21px "Baloo 2",ui-rounded,system-ui,sans-serif;white-space:nowrap;color:#ff4d6d;text-shadow:0 0 6px #ff4d6d,0 0 18px #ff2050;letter-spacing:1px}
+.cas .cm{background:#0008;border:1px solid #ffd34d55;border-radius:12px;padding:6px 10px;font-weight:800;color:#ffd34d}
+.cas button{border:0;border-radius:12px;font:800 15px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer;color:#fff;background:#2a8a4a;min-height:44px;padding:0 12px}
+.cas button:disabled{opacity:.4}.cas .up{background:#6a3a1c}
+.cas .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.cas .tabs button{background:#ffffff14;color:#f6e7c8}.cas .tabs button.on{background:#b8361a;color:#fff}
+.cas .felt{flex:1;min-height:150px;margin-top:10px;background:radial-gradient(ellipse at center,#1f7a4a 0%,#145a36 70%,#0d3f26 100%);border:6px solid #5a2a14;border-radius:22px;box-shadow:inset 0 0 30px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px;text-align:center}
+.cas .reels{display:flex;gap:8px}.cas .reel{width:74px;height:86px;border-radius:12px;background:linear-gradient(#fff,#e8e0d0 50%,#fff);color:#2a1608;display:grid;place-items:center;font:800 40px "Baloo 2",ui-rounded,system-ui,sans-serif;box-shadow:inset 0 4px 8px #0004}
+.cas .ball{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:800 40px "Baloo 2",ui-rounded,system-ui,sans-serif;border:6px solid #e8b04a;box-shadow:0 0 20px #0008}
+.cas .dice{display:flex;gap:14px;align-items:center;font-size:15px}.cas .die{width:52px;height:52px;border-radius:10px;background:#fff;color:#2a1608;display:grid;place-items:center;font:800 30px "Baloo 2",ui-rounded,system-ui,sans-serif;box-shadow:0 3px 0 #0005}
+.cas .res{min-height:28px;font-weight:800;font-size:18px}.cas .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}.cas .opts button.on{outline:3px solid #ffd34d}
+.cas .bet{margin-top:12px;background:#0006;border-radius:16px;padding:10px}.cas .bet .r{display:flex;gap:6px;align-items:center}.cas .bet input{flex:1;min-width:0;height:44px;border-radius:12px;border:2px solid #e8b04a;background:#fff;color:#2a1608;-webkit-text-fill-color:#2a1608;font:700 17px "Baloo 2",ui-rounded,system-ui,sans-serif;padding:0 10px}
+.cas .q{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.cas .q button{background:#ffffff1c;min-height:38px;font-size:14px}
+.cas .go{width:100%;margin-top:8px;background:#e8b04a;color:#2a1608;font-size:18px}
+.cas .small{font-size:12px;opacity:.7}
+
+.mon{width:100%;max-width:760px;height:100%;max-height:820px;display:flex;flex-direction:column;background:#2a2a32;border-radius:20px;padding:10px;box-shadow:0 10px 0 #000a}
+.scr{flex:1;display:flex;flex-direction:column;background:#f6f1e8;border-radius:12px;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--tq);color:#fff}
+.top b{font-size:20px;line-height:1}.top span{font-size:13px;opacity:.85}
+.top .sp{flex:1}
+.top button{width:44px;height:44px;border:0;border-radius:12px;background:#ffffff26;color:#fff;font:800 20px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.wal{padding:2px 10px;border-radius:10px;background:#ffffff26;font-weight:800;white-space:nowrap}
+.grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px;align-content:start}
+.prod{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:14px;background:#fff;box-shadow:0 2px 0 #0001}
+.prod svg{width:100%;height:70px;background:#f3e8d6;border-radius:10px}
+.prod b{font-size:16px;line-height:1.1}.prod span{font-size:13px;color:#6a5a4a}
+.prod .stk{font-weight:700}.prod .stk.low{color:#c0392b}
+.prod.lock{opacity:.45}
+.step{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:2px}
+.step button{width:40px;height:40px;border:0;border-radius:10px;background:#efe4d2;font:800 20px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.step output{font-weight:800;font-size:18px}
+.cart{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:2px solid #e8dcc8;background:#fff}
+.cart div{flex:1;font-size:14px}.cart b{font-size:18px}
+.cart .btn{background:var(--tea);height:48px}
+.autorow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 12px 10px;padding:8px 12px;border-radius:12px;background:#e8f2ee;font-size:14px}
+</style>
+<div class="cas" id="cas" hidden>
+  <div class="ctop"><div class="neon" id="casT">Masa</div><div class="cm" id="casM"></div><button class="up" id="casX">Kalk ✕</button></div>
+  <div class="felt" id="casF"></div>
+  <div class="bet"><div class="r"><b>Bahis</b><input id="casIn" type="number" inputmode="numeric" min="10" step="10" aria-label="Bahis tutarı"><b>₺</b></div>
+    <div class="q"><button data-cq="100">100</button><button data-cq="500">500</button><button data-cq="1000">1.000</button><button data-cq="half">Yarısı</button></div>
+    <button class="go" id="casGo">Oyna</button><div class="small" id="casInfo" style="margin-top:6px"></div></div>
+</div>
+<div class="pc" id="pc" hidden><div class="mon"><div class="scr">
+  <div class="top"><div><b>LaleMarket</b><br><span>Toptan gıda · aynı gün kurye</span></div><div class="sp"></div><span class="wal" id="pcMoney"></span><button id="pcX" aria-label="Bilgisayarı kapat">✕</button></div>
+  <div class="grid" id="pcGrid"></div>
+  <div id="pcAuto"></div>
+  <div class="cart"><div id="pcCart">Sepet boş</div><button class="btn" id="pcBuy" disabled>Siparişi ver</button></div>
+</div></div></div>
+
+<style>
+.map{position:fixed;inset:0;z-index:20;background:#5fa8c9;display:flex;flex-direction:column}
+.map[hidden]{display:none}
+.mtop{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#0c2330;color:#fff}
+.mtop b{font-size:20px}.mtop span{font-size:13px;opacity:.8}.mtop .sp{flex:1}
+.mtop button{width:44px;height:44px;border:0;border-radius:12px;background:#ffffff26;color:#fff;font:800 20px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.mwrap{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.mwrap svg{display:block;height:100%;width:auto;min-width:980px;max-width:none}
+.city{cursor:pointer}
+.mpanel{padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--cream);display:flex;align-items:center;gap:10px;min-height:72px}
+.mpanel div{flex:1}.mpanel b{font-size:20px;color:var(--tea);display:block;line-height:1.1}.mpanel span{font-size:14px;opacity:.75}
+.mpanel .btn{background:var(--tea)}
+</style>
+<div class="map" id="map" hidden>
+  <div class="mtop"><div><b>Türkiye</b><br><span id="mapSub"></span></div><div class="sp"></div><button id="mapX" aria-label="Haritayı kapat">✕</button></div>
+  <div class="mwrap" id="mwrap"></div>
+  <div class="mpanel" id="mpanel"></div>
+</div>
+<!--LOBBY-->
+<script>
+/*GAME*/
+</script>
+<script>window.__lobbyReady&&window.__lobbyReady()</script>
+</body>
+</html>

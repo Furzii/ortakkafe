@@ -23,6 +23,7 @@
 .lob .hint{font-size:13px;opacity:.85;line-height:1.35}
 .lob .err{color:#ffd0c4;font-weight:800;min-height:1em}
 .lob .back{align-self:flex-start;border:0;background:#ffffff26;color:#fff;border-radius:12px;height:40px;padding:0 14px;font:800 15px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.lob .saved{margin-top:-4px;font-size:14px;font-weight:700;background:#ffffff22;border-radius:12px;padding:8px 12px}
 .lob .shops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .lob .shop{border:0;text-align:left;border-radius:16px;background:#fbecd0;color:#2a1608;padding:0;overflow:hidden;cursor:pointer;box-shadow:0 4px 0 #0003;font-family:inherit;display:flex;flex-direction:column}
 .lob .shop .bn{height:52px;display:flex;align-items:flex-end;padding:6px 10px;color:#fff;font-weight:800;font-size:17px;line-height:1.05;text-shadow:0 2px 0 #0004}
@@ -47,12 +48,12 @@
 <div class="lob" id="lob">
  <div class="in" id="lobHome">
   <div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e8b04a"/><circle cx="50" cy="50" r="40" fill="#fff6e6"/><ellipse cx="50" cy="78" rx="22" ry="5" fill="#d8b070"/><path d="M36 22h28c-1 14-9 20-9 28s9 14 10 26H35c1-12 10-18 10-26s-8-14-9-28z" fill="#c2421c" stroke="#8a1f0c" stroke-width="2.5"/></svg>
-   <h1>Lale Kahvesi<small>Online · 2-4 kişi aynı dükkânda</small></h1></div>
+   <h1>Lale Kıraathanesi<small>Trabzon · 2-4 kişi online</small></h1></div>
   <div class="card2"><label for="lobName">Adın</label><input id="lobName" maxlength="14" autocomplete="nickname" placeholder="Örn. Mert"></div>
-  <button class="big" id="lobCreate">Oda kur</button>
+  <button class="big" id="lobCreate">Kıraathaneni kur</button><div class="saved" id="lobSaved" hidden></div>
   <div class="card2"><label for="lobCode">Arkadaşının oda kodu</label><div class="row2"><input id="lobCode" class="code" maxlength="4" inputmode="text" autocapitalize="characters" placeholder="ABCD"><button class="big alt" id="lobJoin">Katıl</button></div></div>
   <div class="err" id="lobErr" role="alert"></div>
-  <p class="hint">Oda kuran kişi dükkânı seçer, kafenin kaydı onun telefonunda tutulur. Arkadaşların 4 harfli kodla ya da paylaştığın linkle katılır. Herkes kendi karakteriyle aynı dükkânda çalışır, kasa ortaktır. İK odasından kasiyer, barista ve garson alabilirsiniz.</p>
+  <p class="hint">Trabzon'da küçük bir kıraathaneyle başlarsınız. Arka salon, maç katı, Karadeniz mutfağı, teras, düğün salonu, sahil ve iskeleyi açarak büyütürsünüz. Kıraathanenin kaydı kuran kişinin telefonunda tutulur; arkadaşların 4 harfli kodla ya da paylaştığın linkle katılır.</p>
  </div>
  <div class="in" id="lobShops" hidden>
   <button class="back" id="lobBack">← Geri</button>
@@ -119,7 +120,7 @@ function leaveRoom(){clearRoom();try{NET.send({t:'bye',id:me.id,host:0})}catch(e
 function roomPill(code){$('#roomCode').textContent=code;$('#roomPill').hidden=false;
   setInterval(()=>{$('#roomN').textContent=(window.__roomCount||1)+'/4 +';const r=loadRoom();if(r&&r.code===code)saveRoom(r)},1000)}
 $('#roomPill').addEventListener('click',()=>{$('#roomMenu').hidden=!$('#roomMenu').hidden});
-$('#rmShare').addEventListener('click',async()=>{$('#roomMenu').hidden=true;const url=location.origin+location.pathname+'?oda='+room+(LOCAL?'&yerel=1':'');const text='Lale Kahvesi Online\'da kafemi birlikte işletelim! Oda kodu: '+room;
+$('#rmShare').addEventListener('click',async()=>{$('#roomMenu').hidden=true;const url=location.origin+location.pathname+'?oda='+room+(LOCAL?'&yerel=1':'');const text='Trabzon\'daki kıraathanemi birlikte işletelim! Oda kodu: '+room;
   try{if(navigator.share){await navigator.share({title:'Lale Kahvesi Online',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);flash('Davet linki kopyalandı')}catch(e){flash('Oda kodu: '+room)}});
 $('#rmLeave').addEventListener('click',()=>{const b=$('#rmLeave');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Emin misin? Çık';return}leaveRoom()});
@@ -129,7 +130,8 @@ function start(opts){if(!window.__startGame){setTimeout(()=>start(opts),50);retu
   try{history.replaceState(null,'',location.pathname+'?oda='+room+(LOCAL?'&yerel=1':''))}catch(x){}
   window.__startGame(Object.assign({net:NET,me:{id:me.id,name:me.name}},opts))}
 
-$('#lobCreate').onclick=()=>{err();if(!nameOk())return;renderShops();show('lobShops')};
+$('#lobCreate').onclick=()=>{err();if(!nameOk())return;hostRoom(Array.from({length:4},()=>ALPH[Math.random()*ALPH.length|0]).join(''),'trabzon',false)};
+{const sv=savedDay('trabzon');if(sv){$('#lobSaved').hidden=false;$('#lobSaved').textContent='Kayıtlı kıraathanen var: '+sv.d+'. gün · '+sv.n+' alan açık. Kurunca kaldığın yerden devam eder.'}}
 $('#lobBack').onclick=()=>show('lobHome');
 function savedDay(id){try{const g=JSON.parse(localStorage.getItem('lkonline-'+id)||'null');const s=g&&g.c&&g.c[id];return s?{d:s.day||1,n:(s.un||[]).length}:null}catch(e){return null}}
 function renderShops(){$('#lobGrid').innerHTML=SHOPS.map(([id,n,d,c1,c2])=>{const sv=savedDay(id);
@@ -170,3 +172,4 @@ if(saved&&(!urlCode||urlCode===saved.code)){me.name=saved.name;$('#lobName').val
 else if(urlCode)setTimeout(()=>$('#lobName').value?$('#lobJoin').focus():$('#lobName').focus(),100);
 })();
 </script>
+
