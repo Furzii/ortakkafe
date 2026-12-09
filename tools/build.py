@@ -112,11 +112,17 @@ mats = old[mats_start:]
 inter = inter.replace('player.', 'o.').replace('dwDrop(player)', 'dwDrop(o)').replace('if(!d){', 'if(still){')
 assert 'player' not in inter, 'etkileşim kodunda player kaldı'
 inter = inter.replace("else if(warnT<=0){toast(", "else if(warnT<=0&&o===player){toast(")
+# servis tezgâhı: yanından yürürken ürünleri kapmasın, yalnızca yanında DURUNCA bırakılsın
+_bar_old = "if(BAR&&!acted&&st.length&&!isTrash(st)&&dist(o.x,o.y,BAR.x+BAR.w/2,BAR.y+BAR.d/2)<1.5)"
+assert inter.count(_bar_old) == 1, 'servis tezgâhı yaması'
+inter = inter.replace(_bar_old, "if(BAR&&still&&!acted&&st.length&&!isTrash(st)&&dist(o.x,o.y,BAR.x+BAR.w/2,BAR.y+BAR.d/2)<1.3)")
 mats = mats.replace("else if(m.id==='para')paraSac();", "else if(m.id==='para'){if(HOST)paraSac();else sendCmd({k:'para'})}")
 mats = mats.replace("else if(m.id.startsWith('c_'))openCas(m.id.slice(2));", "else if(m.id.startsWith('c_')){if(HOST)openCas(m.id.slice(2));else toast('Kumarhaneyi oda kurucusu oynayabilir',2200)}")
 assert "sendCmd({k:'para'})" in mats and 'Kumarhaneyi' in mats, 'MATS yaması'
 new = movement + "  if(HOST)interact(player,dt,!d);\n" + mats + "function interact(o,dt,still){\n" + inter + "}\n"
 js = js[:ps] + new + js[pe:]
+
+rep("text('Fazlayı buraya bırak',lp[0],lp[1]+13,10,'#ffe17a')", "text('Bırakmak için yanında dur',lp[0],lp[1]+13,10,'#ffe17a')")
 
 # döngü
 rep("function update(dt){\n  if(paused||document.hidden)return;", "function update(dt){\n  if(!HOST){clientUpdate(dt);return}\n  if(paused)return;")
