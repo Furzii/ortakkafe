@@ -26,6 +26,13 @@
 .cpanel .m.me{align-self:flex-end;background:#2e8b8f;color:#fff;border-radius:14px 14px 4px 14px}
 .cpanel .m i{display:block;font-style:normal;font-size:12px;font-weight:800;opacity:.7}
 .cpanel .m.tel{cursor:pointer}
+.cpanel .m .mo{float:right;margin:-2px -6px 0 8px;width:28px;height:24px;border:0;border-radius:8px;background:#0000000f;color:inherit;font:800 16px/1 system-ui,sans-serif;cursor:pointer}
+.cpanel .act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;background:#f3dcb4;font-size:14px;font-weight:700}
+.cpanel .act[hidden]{display:none}
+.cpanel .act span{flex:1 1 100%}
+.cpanel .act button{height:36px;border:0;border-radius:10px;padding:0 12px;font:800 14px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer;background:#6a3a1c;color:#fff}
+.cpanel .act button.r{background:#b8361a}
+.cpanel .who button{border:0;background:none;color:#1f6f73;font:800 13px "Baloo 2",ui-rounded,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:0 0 0 4px}
 .cpanel .empty{margin:auto;opacity:.55;text-align:center;font-size:14px;padding:0 20px}
 .cpanel .qk{display:flex;gap:6px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}
 .cpanel .qk::-webkit-scrollbar{display:none}
@@ -46,6 +53,7 @@
  <div class="hd"><b>Sohbet</b><button id="cMute">🔊 Telsiz</button><button class="x" id="cClose">Kapat</button></div>
  <div class="who" id="cWho"></div>
  <div class="ls" id="cList"><div class="empty">Henüz mesaj yok. Yaz ya da sağ alttaki 📻 düğmesine bas, konuş, bitince tekrar bas.</div></div>
+ <div class="act" id="cAct" hidden></div>
  <div class="qk" id="cQuick"></div>
  <form id="cForm" autocomplete="off"><input id="cIn" maxlength="120" placeholder="Mesaj yaz…" enterkeyhint="send"><button>Gönder</button></form>
 </div>
@@ -55,7 +63,14 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QUICK=['Mutfağa iniyorum ⬇','Terastayım ⬆','Maç katındayım ⚽','Sahildeyim 🌊','Kasaya bak!','Çay lazım!','Masalar kirli!','Yardım et!','Eleman alalım mı?','Süpersin 👏'];
 const MAXMS=8000;
-let net=null,me=null,open=false,unread=0,lastSend=0,msgs=[];
+let net=null,me=null,api=null,open=false,unread=0,lastSend=0,msgs=[];
+/* engellenen oyuncular bu cihazda hatırlanır; mesajları ve telsiz sesleri gösterilmez */
+let blocked={};try{blocked=JSON.parse(localStorage.getItem('lko-blocked')||'{}')||{}}catch(e){}
+const saveBlocked=()=>{try{localStorage.setItem('lko-blocked',JSON.stringify(blocked))}catch(e){}};
+/* kaba söz süzgeci: yazılan ve gelen mesajlarda uygunsuz kelimeler yıldızlanır */
+const BAD=['amk','aq','amına','amina','amcık','amcik','orospu','piç','siktir','sikerim','sikeyim','sikik','sik','yarrak','yarak','göt','ibne','kahpe','pezevenk','kaltak','gavat','şerefsiz','serefsiz','gerizekalı','gerizekali','fuck','shit','bitch'];
+const BADRE=new RegExp('(^|[^a-zçğıöşü])('+BAD.join('|')+')(?=$|[^a-zçğıöşü])','gi');
+const clean=t=>String(t).replace(BADRE,(m,a,w)=>a+'*'.repeat(w.length));
 let muted=false;try{muted=localStorage.getItem('lko-telsiz-off')==='1'}catch(e){}
 window.__chatB=window.__chatB||{};
 const bubble=(id,t,ms)=>{window.__chatB[id]={t:String(t).slice(0,40),until:performance.now()+(ms||5000)}};
@@ -71,10 +86,18 @@ function feed(html){const d=document.createElement('div');d.innerHTML=html;$('#c
   setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),700)},6000)}
 function badge(){$('#cBadge').hidden=!unread;$('#cBadge').textContent=unread>9?'9+':unread}
 function render(){const L=$('#cList');if(!msgs.length)return;
-  L.innerHTML=msgs.map((m,i)=>`<div class="m${m.me?' me':''}${m.tel?' tel':''}" data-i="${i}"><i>${esc(m.me?'Sen':m.n)}</i>${m.tel?'📻 Telsiz mesajı · '+(m.d/1000).toFixed(1)+' sn'+(m.me?'':' · tekrar dinle'):esc(m.x)}</div>`).join('');
+  L.innerHTML=msgs.map((m,i)=>`<div class="m${m.me?' me':''}${m.tel?' tel':''}" data-i="${i}">${m.me||!m.id?'':`<button class="mo" data-mo="${i}" aria-label="Şikayet et ya da engelle">⋯</button>`}<i>${esc(m.me?'Sen':m.n)}</i>${m.tel?'📻 Telsiz mesajı · '+(m.d/1000).toFixed(1)+' sn'+(m.me?'':' · tekrar dinle'):esc(m.x)}</div>`).join('');
   L.scrollTop=L.scrollHeight}
 function add(m){msgs.push(m);if(msgs.length>60)msgs.shift();if(open)render();else if(!m.me){unread++;badge()}}
-function who(){const ps=(window.__players&&window.__players())||[];$('#cWho').textContent=ps.length?'Odada: '+ps.join(', '):''}
+function who(){const ps=(window.__players&&window.__players())||[],bl=Object.entries(blocked);
+  $('#cWho').innerHTML=(ps.length?'Odada: '+esc(ps.join(', ')):'')+(bl.length?'<br>Engellediklerin: '+bl.map(([id,n])=>esc(n)+`<button data-unb="${esc(id)}">engeli kaldır</button>`).join(', '):'')}
+$('#cWho').addEventListener('click',e=>{const b=e.target.closest('[data-unb]');if(!b)return;delete blocked[b.dataset.unb];saveBlocked();who()});
+function actBar(m){const A=$('#cAct');if(!m){A.hidden=true;return}
+  A.innerHTML=`<span>${esc(m.n)} adlı oyuncu için:</span><button class="r" data-a="rep">Mesajı şikayet et</button><button class="r" data-a="blk">Oyuncuyu engelle</button><button data-a="x">Vazgeç</button>`;A.hidden=false;
+  A.onclick=async e=>{const a=(e.target.closest('button')||{dataset:{}}).dataset.a;if(!a)return;A.hidden=true;
+    if(a==='rep'||a==='blk'){try{api&&await api.report(m.n,a==='blk'?'[engellendi] '+(m.x||'telsiz'):(m.x||'telsiz mesajı'))}catch(x){}}
+    if(a==='rep')flash('Şikayetin bize ulaştı, inceleyeceğiz. Teşekkürler.');
+    if(a==='blk'){blocked[m.id]=m.n;saveBlocked();msgs=msgs.filter(q=>q.id!==m.id);render();if(!msgs.length)$('#cList').innerHTML='<div class="empty">Henüz mesaj yok.</div>';who();flash(m.n+' engellendi. Mesajlarını ve sesini artık almazsın.')}}}
 $('#cQuick').innerHTML=QUICK.map(q=>`<button type="button">${esc(q)}</button>`).join('');
 $('#cQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)send(b.textContent)});
 $('#cOpen').addEventListener('click',()=>{open=true;unread=0;badge();$('#cPanel').hidden=false;who();render()});
@@ -82,9 +105,9 @@ $('#cClose').addEventListener('click',()=>{open=false;$('#cPanel').hidden=true;$
 $('#cMute').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('lko-telsiz-off',muted?'1':'0')}catch(e){}muteLbl()});
 const muteLbl=()=>{$('#cMute').textContent=muted?'🔇 Telsiz kapalı':'🔊 Telsiz açık'};muteLbl();
 $('#cForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#cIn').value.trim();if(v&&send(v))$('#cIn').value=''});
-$('#cList').addEventListener('click',e=>{const d=e.target.closest('.m.tel');if(!d)return;const m=msgs[+d.dataset.i];if(m&&m.pcm)replay(m)});
+$('#cList').addEventListener('click',e=>{const mo=e.target.closest('[data-mo]');if(mo){actBar(msgs[+mo.dataset.mo]);return}const d=e.target.closest('.m.tel');if(!d)return;const m=msgs[+d.dataset.i];if(m&&m.pcm)replay(m)});
 function send(text){const now=performance.now();if(!net||now-lastSend<350)return false;lastSend=now;
-  const x=String(text).replace(/\s+/g,' ').trim().slice(0,120);if(!x)return false;
+  const x=clean(String(text).replace(/\s+/g,' ').trim().slice(0,120));if(!x)return false;
   net.send({t:'chat',id:me.id,n:me.name,x});add({me:1,n:me.name,x});bubble(me.id,x);return true}
 /* ---- telsiz: bas-konuş (bir kez bas → konuş, tekrar bas → bitir) ----
    Ses kodlayıcıya (MediaRecorder) güvenmiyoruz: iPhone ile Android'in formatları birbirini çalamıyor.
@@ -144,10 +167,10 @@ function rxPart(m){const k=m.id+':'+m.s;let r=rxs[k];
     const t={n:r.n,id:r.id,pcm:all,d:all.length/SR*1000,tel:1};add(t);if(!open)feed('<b>'+esc(r.n)+':</b> 📻 telsiz'+(muted?' (ses kapalı)':''));delete rxs[k]}}
 function replay(m){playPcm(m.pcm,true);st('📻 '+m.n+' (tekrar)',1);setTimeout(()=>st(),m.d+600)}
 /* ---- ağdan gelenler ---- */
-function recv(m){if(!m||m.id===me.id)return;const n=String(m.n||'Oyuncu').slice(0,14);
-  if(m.t==='chat'){const x=String(m.x||'').slice(0,120);if(!x)return;add({n,x});bubble(m.id,x);if(!open)feed('<b>'+esc(n)+':</b> '+esc(x));chirp(actx()&&ac.currentTime,1500)}
+function recv(m){if(!m||m.id===me.id||blocked[m.id])return;const n=String(m.n||'Oyuncu').slice(0,14);
+  if(m.t==='chat'){const x=clean(String(m.x||'').slice(0,120));if(!x)return;add({n,x,id:m.id});bubble(m.id,x);if(!open)feed('<b>'+esc(n)+':</b> '+esc(x));chirp(actx()&&ac.currentTime,1500)}
   else if(m.t==='tel'&&typeof m.a==='string'&&m.a.length<40000)rxPart({id:m.id,n,s:m.s|0,a:m.a,e:m.e}) }
 function flash(t){const b=$('#toast');if(!b)return;b.textContent=t;b.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>b.hidden=true,2600)}
-return {start(n,m){net=n;me=m;$('#cBtns').hidden=false},recv};
+return {start(n,m,a){net=n;me=m;api=a||null;$('#cBtns').hidden=false},recv};
 })();
 </script>

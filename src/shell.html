@@ -8,10 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lale Online">
 <meta name="theme-color" content="#1d5f63">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Lale Kahvesi Online</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/baloo-2-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/baloo-2-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:700;src:url(fonts/baloo-2-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:700;src:url(fonts/baloo-2-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:800;src:url(fonts/baloo-2-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:800;src:url(fonts/baloo-2-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
 <style>
 /* VOICE: neşeli, sıcak, İstanbul kahvehanesi
    IDEA: kuşbakışı bir kahvehane maketi; çini duvarlar, pirinç semaver, kırmızı lale bardaklar
@@ -112,13 +111,20 @@ P.get({key:K}).then(function(r){if(r&&r.value){localStorage.setItem(K,r.value);l
 </div>
 <button class="gear" id="gear" aria-label="Ayarlar">⚙</button>
 <button class="tasks" id="tasksBtn">Görevler<i id="tasksN">1</i></button>
-<div class="ad" id="ad" hidden><div class="box" id="adBox">Reklam</div><b id="adT">Reklam · 5</b><small>Prototip: gerçek uygulamada burada ödüllü reklam oynar (ör. AdMob). Oyuncu kendi seçtiği için kızmaz.</small><button class="btn" id="adGo" hidden>Ödülü al</button></div>
+<div class="ad" id="ad" hidden><div class="box" id="adBox">Reklam</div><b id="adT">Reklam · 5</b><small>Ödülün hazırlanıyor…</small><button class="btn" id="adGo" hidden>Ödülü al</button></div>
 <div class="banner" id="banner" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <div class="sum" id="sum" hidden><div class="card" id="sumCard"></div></div>
 <div class="sheet" id="sheet" hidden><div class="card" id="card"></div></div>
 
 <style>
+.tasks.gift{animation:giftp 1s infinite alternate}.tasks.gift i{background:#ffd34d;color:#2a1608}
+@keyframes giftp{to{box-shadow:0 3px 0 #0003,0 0 0 7px #ffd34d88}}
+.drs{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:4px 0 8px}
+.drs div{background:#fff;border-radius:12px;padding:6px 2px 5px;text-align:center;display:flex;flex-direction:column;gap:1px;border:2px solid transparent;opacity:.75}
+.drs div.got{background:#d8efd0;opacity:1}.drs div.now{border-color:#b8361a;background:#fff3c4;opacity:1;transform:translateY(-2px)}
+.drs b{font-size:18px;line-height:1.1}.drs small{font-size:10px;font-weight:800;line-height:1.1;white-space:nowrap}
+.dqb{height:7px;border-radius:4px;background:#0000001a;margin-top:5px;overflow:hidden}.dqb i{display:block;height:100%;background:#2e8b8f;border-radius:4px}
 .pc{position:fixed;inset:0;z-index:20;background:#1a1410ee;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
 .pc[hidden]{display:none}
 .cas{position:fixed;left:0;right:0;bottom:0;max-height:66vh;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #000a;z-index:22;background:radial-gradient(ellipse at 50% 0%,#3a1a20 0%,#140a0c 70%,#07040a 100%);color:#f6e7c8;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));font-family:"Baloo 2",ui-rounded,system-ui,sans-serif;overflow:auto}
