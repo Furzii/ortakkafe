@@ -6,9 +6,10 @@ Lale Kahvesi'nin 2-4 kişilik online sürümü. Arkadaşlar aynı dükkânda, he
 - **Yerel test (aynı tarayıcıda iki sekme):** https://ortakkafe.vercel.app/?yerel=1
 
 ## Nasıl oynanır
-1. Adını yaz, **Kıraathaneni kur**'a bas.
-2. Sağ alttaki oda kodunu (ör. `K7MR`) ya da davet linkini arkadaşına gönder.
-3. Arkadaşın kodu girip **Katıl**'a basar ve senin kıraathanene girer (en fazla 4 kişi).
+1. E-posta ya da telefon numaranla **kayıt ol**; oyun seni hatırlar ve doğrudan kıraathaneni açar.
+2. Sağ alttaki oda kodunu (hiç değişmez, ör. `K7MR`) ya da davet linkini arkadaşına gönder.
+3. Arkadaşın kodu bir kez girer; kıraathane onun "Sunucuların" listesinde kalır (en fazla 4 kişi aynı anda).
+4. 💬 sohbet, 📻 bas-konuş telsiz. Görevler düğmesinde günlük ödül ve günlük görevler var.
 
 ## Trabzon kıraathanesi: katlar
 | Kat | Nasıl açılır | İçinde |
@@ -26,22 +27,18 @@ Lale Kahvesi'nin 2-4 kişilik online sürümü. Arkadaşlar aynı dükkânda, he
 - Toplam 91 açılacak alan var.
 
 ## Nasıl çalışıyor
-- Odayı kuran kişinin cihazı oyunu yönetir: müşteriler, elemanlar, kasa, görevler. Durumu saniyede 4 kez odaya yayınlar; yalnızca oyuncuların bulunduğu katların müşterilerini gönderir.
-- Diğer oyuncular kendi karakterlerini kendi telefonlarında yürütür, bu yüzden yürürken gecikme hissedilmez. Konumları kurucuya gider; ürün alma, servis ve para toplama kurucunun cihazında hesaplanır.
-- Para harcanan her şey (eleman alma, geliştirme, sipariş, yeni güne başlama) komut olarak kurucuya gider.
-- Bağlantı: Supabase Realtime (proje: `oyunlar`). Veritabanı tablosu kullanılmaz, mesajlar saklanmaz.
-- Kafenin kaydı kurucunun cihazında, dükkân başına ayrı tutulur. Aynı kişi aynı dükkânla tekrar oda kurarsa kaldığı yerden devam eder.
-- Maç kuponu ve reklamlı ödüller yalnızca kurucuda çalışır.
+- **Sunucu modeli:** her hesabın kalıcı bir odası (kıraathanesi) var. Kayıt, üyelik ve kıraathanenin kaydı Supabase veritabanında (`lko` şeması, `public.lko_*` fonksiyonları) tutulur.
+- **Oyunu yöneten telefon:** odaya ilk giren telefon oyunu yönetir (müşteriler, elemanlar, kasa) ve durumu saniyede ~3 kez odaya yayınlar. O telefon kapanır, uyur ya da bağlantısı koparsa oyun 5-15 saniyede başka bir üyenin telefonunda devam eder; geri gelen telefon oyuncu olarak bağlanır. Kayıtlar sürüm numaralıdır (`rev`), eski kayıt yenisinin üstüne yazılamaz.
+- Diğer oyuncular kendi karakterlerini kendi telefonlarında yürütür; ürün alma, servis ve para toplama oyunu yöneten telefonda hesaplanır. Para harcanan her şey (eleman, geliştirme, sipariş, kupon, günlük ödül) komut olarak ona gider.
+- **Bağlantı:** Supabase Realtime (proje: `oyunlar`). Sohbet ve telsiz sesi yalnızca odaya yayınlanır, saklanmaz. Kütüphane ve yazı tipleri `www/vendor`, `www/fonts` içinde gömülüdür; uygulama dış CDN'e bağlı değildir.
+- **Test:** `?yerel=1` ile aynı tarayıcıda birkaç sekme; hesaplar ve odalar tarayıcı içinde taklit edilir.
 
 ## Dosyalar
 - `src/game.js`: oyun (Lale Kahvesi'nden türedi; katlar, online katmanı burada)
-- `src/lobby.html`: oda kur/katıl ekranı · `src/shell.html`: arayüz ve stiller · `src/floors.js`: katların ilk taslağı (game.js'e taşındı, başvuru için)
+- `src/lobby.html`: giriş, sunucu listesi, hesap · `src/chat.html`: sohbet ve telsiz · `src/shell.html`: arayüz ve stiller · `src/floors.js`: katların ilk taslağı (game.js'e taşındı, başvuru için)
 - `tools/build.py`: `src/` dosyalarını `www/index.html`'de birleştirir
 - `www/`: yayınlanan oyun (betiğin çıktısı, elle düzenlenmez)
 - `capacitor.config.json`, `codemagic.yaml`, `resources/`: iOS uygulaması (Lale Kahvesi ile aynı yöntem)
 
 ## App Store
-Lale Kahvesi ile aynı: `capacitor.config.json` ve `codemagic.yaml` içinde `com.SENINADIN.lalekahvesionline` ve `DEĞİŞTİR` yazan yerleri doldur, Codemagic'te bu depoyu bağla. Ayrı bir uygulama olarak App Store Connect'te yeni kayıt açılmalı.
-
-## Supabase kotası
-Ücretsiz planda aylık 2 milyon canlı mesaj var. İki kişilik bir saatlik oyun yaklaşık 30-60 bin mesaj harcar; büyümüş bir kıraathanede her mesaj 10-20 KB'tır. Çok oynanırsa ücretli plana geçmek ya da yayın sıklığını (`src/game.js` içindeki `snapAcc>=.25`) düşürmek gerekir.
+`resources/app-store-metni.md`: mağaza metinleri, yaş derecelendirmesi, gizlilik yanıtları, inceleme notu (deneme hesabı dahil) ve **yayından önce yapılacaklar** listesi. Derleme: Codemagic (`codemagic.yaml`).

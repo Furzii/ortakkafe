@@ -42,8 +42,8 @@
 .lob .srv .go{flex:1;text-align:left;border:0;border-radius:18px;background:var(--cream,#fbecd0);color:#2a1608;padding:10px 14px;box-shadow:0 5px 0 #0003;cursor:pointer;font-family:inherit;display:flex;flex-direction:column}
 .lob .srv.last .go{background:#ffe9b0;box-shadow:0 5px 0 #b8361a}
 .lob .srv .go b{font-size:19px;line-height:1.15}.lob .srv .go span{font-size:14px;opacity:.8;font-weight:700}
-.lob .srv .x{width:48px;border:0;border-radius:14px;background:#ffffff26;color:#fff;font:800 20px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
-.lob .srv .x.sure{width:72px;font-size:14px;background:#b8361a}
+.lob .srv .lv{width:48px;border:0;border-radius:14px;background:#ffffff26;color:#fff;font:800 20px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.lob .srv .lv.sure{width:72px;font-size:14px;background:#b8361a}
 .lob .hint a{color:#ffe9b0}
 .lob .fm .sm{font-size:13px;line-height:1.3;color:#6a3a1c;font-weight:600}
 .lob .big.danger{background:#8a1f0c;box-shadow:0 5px 0 #4a0f06;font-size:17px}
@@ -166,7 +166,7 @@ const FAKE=LOCAL&&(()=>{const db=()=>{try{return JSON.parse(localStorage.getItem
     lko_room_put({p_token,p_room,p_save}){const d=db(),a=acc(d,p_token);d.m=d.m||{};d.rs=d.rs||{};if(a.room!==p_room&&!d.m[p_room+'|'+a.id])return false;
       const dd=s=>s&&s.c&&s.c.trabzon?(s.rev||0)*1e6+(s.c.trabzon.day||0):0;if(d.rs[p_room]&&dd(p_save)<dd(d.rs[p_room]))return false;d.rs[p_room]=p_save;sv(d);return true}}})();
 async function api(fn,args){
-  if(FAKE){await new Promise(r=>setTimeout(r,60));try{return FAKE[fn](args)}catch(e){throw new Error(ERR[e.message]||e.message)}}
+  if(FAKE){await new Promise(r=>setTimeout(r,60));let d;try{d=FAKE[fn](args)}catch(e){const x=new Error(ERR[e.message]||e.message);x.code=e.message;throw x}if(d&&d.error){const x=new Error(ERR[d.error]||d.error);x.code=d.error;throw x}return d}
   const sb=await SB();const {data,error}=await sb.rpc(fn,args);
   if(error){const k=Object.keys(ERR).find(k=>(error.message||'').includes(k));const e=new Error(k?ERR[k]:'Sunucu hatası, biraz sonra tekrar dene.');e.code=k||'net';throw e}
   if(data&&data.error){const e=new Error(ERR[data.error]||data.error);e.code=data.error;throw e}
@@ -197,7 +197,7 @@ $('#authForm').addEventListener('submit',async e=>{e.preventDefault();const b=$(
   try{const r=mode==='up'?await api('lko_register',{p_ident:id,p_pass:pw,p_name:nm}):await api('lko_login',{p_ident:id,p_pass:pw});
     tok=r.token;saveTok(tok);setProf(r.me);$('#auPw').value='';
     route(true)}
-  catch(x){$('#auErr').textContent=x.message;if(x.code==='no_account')setMode('up')}
+  catch(x){if(x.code==='no_account')setMode('up');$('#auErr').textContent=x.message}
   finally{b.disabled=false;b.textContent=mode==='up'?'Kayıt ol ve başla':'Giriş yap'}});
 function setProf(p){prof=p;me.id=p.id;me.name=p.name;put('lko-prof',JSON.stringify(p));
   $('#homeName').textContent=p.name;$('#homeId').textContent=p.ident||'';
@@ -242,9 +242,9 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 async function renderRooms(){const L=$('#srvList');
   let rs=null;try{rs=await api('lko_rooms',{p_token:tok})}catch(e){}
   if(!rs)rs=[{room:prof.room,owner:prof.name,mine:true,day:localDay()}].concat(prof.last_room&&prof.last_room!==prof.room?[{room:prof.last_room,owner:'?',mine:false}]:[]);
-  L.innerHTML=rs.map(r=>`<div class="srv${r.room===prof.last_room||(r.mine&&!prof.last_room)?' last':''}"><button class="go" data-room="${esc(r.room)}"><b>${r.mine?'Kendi kıraathanen':esc(gen(r.owner))+' kıraathanesi'}</b><span>Kod ${esc(r.room)}${r.day?' · '+r.day+'. gün':''}${r.people>1?' · '+r.people+' üye':''}</span></button>${r.mine?'':`<button class="x" data-leave="${esc(r.room)}" aria-label="Sunucudan ayrıl">×</button>`}</div>`).join('')}
+  L.innerHTML=rs.map(r=>`<div class="srv${r.room===prof.last_room||(r.mine&&!prof.last_room)?' last':''}"><button class="go" data-room="${esc(r.room)}"><b>${r.mine?'Kendi kıraathanen':esc(gen(r.owner))+' kıraathanesi'}</b><span>Kod ${esc(r.room)}${r.day?' · '+r.day+'. gün':''}${r.people>1?' · '+r.people+' üye':''}</span></button>${r.mine?'':`<button class="lv" data-leave="${esc(r.room)}" aria-label="Sunucudan ayrıl">×</button>`}</div>`).join('')}
 $('#srvList').addEventListener('click',async e=>{const g=e.target.closest('[data-room]');if(g){err();enter(g.dataset.room);return}
-  const x=e.target.closest('[data-leave]');if(!x)return;if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Ayrıl?';x.classList.add('sure');return}
+  const x=e.target.closest('[data-leave]');if(!x)return;if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Ayrıl?';x.classList.add("sure");return}
   try{await api('lko_leave',{p_token:tok,p_room:x.dataset.leave})}catch(e){}if(prof.last_room===x.dataset.leave){prof.last_room=null;put('lko-prof',JSON.stringify(prof))}renderRooms()});
 
 /* ---- oda menüsü ---- */
