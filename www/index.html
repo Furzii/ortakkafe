@@ -406,14 +406,14 @@ else if(urlCode)setTimeout(()=>$('#lobName').value?$('#lobJoin').focus():$('#lob
 </style>
 <div class="cbtns" id="cBtns" hidden>
  <button class="cbtn" id="cOpen" aria-label="Sohbet">💬<span class="bd" id="cBadge" hidden>0</span></button>
- <button class="cbtn tel" id="cTel" aria-label="Telsiz: basılı tut ve konuş">📻</button>
+ <button class="cbtn tel" id="cTel" aria-label="Telsiz: bas konuş, bitirince tekrar bas">📻</button>
 </div>
 <div class="telst" id="cTelSt" hidden></div>
 <div class="cfeed" id="cFeed" aria-live="polite"></div>
 <div class="cpanel" id="cPanel" hidden role="dialog" aria-label="Sohbet">
  <div class="hd"><b>Sohbet</b><button id="cMute">🔊 Telsiz</button><button class="x" id="cClose">Kapat</button></div>
  <div class="who" id="cWho"></div>
- <div class="ls" id="cList"><div class="empty">Henüz mesaj yok. Yaz ya da sağ alttaki 📻 düğmesine basılı tutup konuş.</div></div>
+ <div class="ls" id="cList"><div class="empty">Henüz mesaj yok. Yaz ya da sağ alttaki 📻 düğmesine bas, konuş, bitince tekrar bas.</div></div>
  <div class="qk" id="cQuick"></div>
  <form id="cForm" autocomplete="off"><input id="cIn" maxlength="120" placeholder="Mesaj yaz…" enterkeyhint="send"><button>Gönder</button></form>
 </div>
@@ -450,56 +450,71 @@ $('#cClose').addEventListener('click',()=>{open=false;$('#cPanel').hidden=true;$
 $('#cMute').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('lko-telsiz-off',muted?'1':'0')}catch(e){}muteLbl()});
 const muteLbl=()=>{$('#cMute').textContent=muted?'🔇 Telsiz kapalı':'🔊 Telsiz açık'};muteLbl();
 $('#cForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#cIn').value.trim();if(v&&send(v))$('#cIn').value=''});
-$('#cList').addEventListener('click',e=>{const d=e.target.closest('.m.tel');if(!d)return;const m=msgs[+d.dataset.i];if(m&&m.a&&!m.me)play(m,true)});
+$('#cList').addEventListener('click',e=>{const d=e.target.closest('.m.tel');if(!d)return;const m=msgs[+d.dataset.i];if(m&&m.pcm)replay(m)});
 function send(text){const now=performance.now();if(!net||now-lastSend<350)return false;lastSend=now;
   const x=String(text).replace(/\s+/g,' ').trim().slice(0,120);if(!x)return false;
   net.send({t:'chat',id:me.id,n:me.name,x});add({me:1,n:me.name,x});bubble(me.id,x);return true}
-/* ---- telsiz: bas-konuş ---- */
-let stream=null,rec=null,chunks=[],recT0=0,recTick=null,pressed=false,cancel=false;
-const pickMime=()=>{if(!window.MediaRecorder)return null;for(const t of ['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'])try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return ''};
+/* ---- telsiz: bas-konuş (bir kez bas → konuş, tekrar bas → bitir) ----
+   Ses kodlayıcıya (MediaRecorder) güvenmiyoruz: iPhone ile Android'in formatları birbirini çalamıyor.
+   Mikrofon sesi 8 kHz'e indirilip μ-law ile sıkıştırılır ve ~0,4 sn'lik parçalar halinde canlı gönderilir. */
+const SR=8000,MAXS=20,CH=3200;
+let stream=null,src=null,proc=null,sink=null,talking=false,sid=0,seq=0,pend=[],talkT0=0,tick=null,offT=null,starting=false,ratio=6,acc=0,accN=0;
 function st(t,rx){const e=$('#cTelSt');if(!t){e.hidden=true;return}e.textContent=t;e.className='telst'+(rx?' rx':'');e.hidden=false}
-function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-async function telDown(e){e.preventDefault();e.stopPropagation();actx();if(rec||pressed)return;pressed=true;cancel=false;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||pickMime()===null){pressed=false;flash('Bu cihaz telsizi desteklemiyor, yazılı sohbeti kullanabilirsin');return}
-  st('🎙 Mikrofon açılıyor…');
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
-  catch(err){pressed=false;st();flash('Mikrofon izni verilmedi. Telsiz için ayarlardan mikrofona izin ver.');return}
-  if(!pressed){stopStream();st();return}
-  const mt=pickMime();try{rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:24000},mt?{mimeType:mt}:{}))}catch(err){try{rec=new MediaRecorder(stream)}catch(e2){pressed=false;stopStream();st();flash('Telsiz başlatılamadı');return}}
-  chunks=[];rec.ondataavailable=ev=>{if(ev.data&&ev.data.size)chunks.push(ev.data)};rec.onstop=finish;
-  rec.start();recT0=performance.now();$('#cTel').classList.add('on');chirp(actx()&&ac.currentTime,1200);
-  bubble(me.id,'📻 …',MAXMS);
-  recTick=setInterval(()=>{const s=(performance.now()-recT0)/1000;st('🔴 Konuşuyorsun '+s.toFixed(0)+' sn · bırakınca gider');if(s*1000>=MAXMS)telUp()},200)}
-function telUp(e){if(e){e.preventDefault();e.stopPropagation()}pressed=false;clearInterval(recTick);$('#cTel').classList.remove('on');
-  if(rec&&rec.state==='recording'){if(performance.now()-recT0<400){cancel=true;flash('Telsiz: konuşmak için düğmeyi basılı tut')}rec.stop()}else st()}
-async function finish(){const r=rec;rec=null;stopStream();st();delete window.__chatB[me.id];
-  if(cancel||!chunks.length)return;const d=Math.min(MAXMS,performance.now()-recT0);
-  const blob=new Blob(chunks,{type:(r&&r.mimeType)||chunks[0].type||'audio/mp4'});
-  if(blob.size>120000){flash('Telsiz mesajı çok uzun oldu');return}
-  const a=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.readAsDataURL(blob)});
-  net.send({t:'tel',id:me.id,n:me.name,a,mt:blob.type,d:Math.round(d)});
-  chirp(actx()&&ac.currentTime,800);add({me:1,n:me.name,tel:1,d});bubble(me.id,'📻 Telsiz',1500)}
-const tb=$('#cTel');tb.addEventListener('pointerdown',telDown);
-for(const ev of ['pointerup','pointercancel','pointerleave'])tb.addEventListener(ev,telUp);
+function mu(x){let s=x<0?0x80:0;x=Math.min(32635,Math.abs(x*32767))+132;let e=7;for(let m=0x4000;!(x&m)&&e>0;m>>=1)e--;return ~(s|(e<<4)|((x>>(e+3))&15))&255}
+const MUD=new Float32Array(256);for(let i=0;i<256;i++){const u=~i&255,s=u&0x80,e=(u>>4)&7,m=u&15;let v=(((m<<3)+132)<<e)-132;MUD[i]=(s?-v:v)/32768}
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=4096)s+=String.fromCharCode.apply(null,u.subarray(i,i+4096));return btoa(s)};
+const b64d=a=>{const b=atob(a),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+function releaseMic(){if(proc){try{proc.disconnect();src.disconnect();sink.disconnect()}catch(e){}proc=src=sink=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function flush(end){const u=new Uint8Array(pend);pend=[];if(!u.length&&!end)return;
+  net.send({t:'tel',id:me.id,n:me.name,s:sid,q:seq++,a:b64e(u),e:end?1:0})}
+async function telStart(){const a=actx();if(!a){flash('Bu cihazda ses çalışmıyor');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){flash('Bu tarayıcı mikrofonu desteklemiyor. Yazılı sohbeti kullanabilirsin.');return}
+  starting=true;st('🎙 Mikrofon açılıyor…');clearTimeout(offT);
+  try{if(!stream)stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(err){starting=false;st();flash(err&&err.name==='NotAllowedError'?'Mikrofon izni verilmedi. Telsiz için ayarlardan mikrofona izin ver.':'Mikrofon açılamadı');return}
+  starting=false;if(a.state==='suspended')try{await a.resume()}catch(e){}
+  if(!proc){src=a.createMediaStreamSource(stream);proc=a.createScriptProcessor(2048,1,1);sink=a.createGain();sink.gain.value=0;
+    proc.onaudioprocess=ev=>{if(!talking)return;const d=ev.inputBuffer.getChannelData(0);
+      for(let i=0;i<d.length;i++){acc+=d[i];if(++accN>=ratio){pend.push(mu(Math.max(-1,Math.min(1,acc/accN*1.6))));acc=0;accN=0}}
+      if(pend.length>=CH)flush(false)};
+    src.connect(proc);proc.connect(sink);sink.connect(a.destination)}
+  ratio=a.sampleRate/SR;acc=accN=0;pend=[];sid=(Math.random()*1e9)|0;seq=0;talking=true;talkT0=performance.now();
+  $('#cTel').classList.add('on');chirp(a.currentTime,1200);bubble(me.id,'📻 konuşuyor',MAXS*1000);
+  tick=setInterval(()=>{const s=(performance.now()-talkT0)/1000;st('🔴 Konuşuyorsun '+Math.floor(s)+' sn · bitirmek için tekrar bas');if(s>=MAXS)telStop()},200)}
+function telStop(){if(!talking)return;talking=false;clearInterval(tick);$('#cTel').classList.remove('on');st();delete window.__chatB[me.id];
+  const d=performance.now()-talkT0;flush(true);chirp(actx().currentTime,800);add({me:1,n:me.name,tel:1,d});
+  clearTimeout(offT);offT=setTimeout(()=>{if(!talking)releaseMic()},25000)}/* mikrofon kısa süre açık kalır: sonraki konuşma anında başlar */
+let downT=0;const tb=$('#cTel');
+tb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();actx();downT=performance.now();
+  if(talking)telStop();else if(!starting)telStart()});
+/* basılı tutup bırakan da olur: 0,7 sn'den uzun basılıysa bırakınca biter */
+tb.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();if(talking&&performance.now()-downT>700&&performance.now()-talkT0>700)telStop()});
 tb.addEventListener('contextmenu',e=>e.preventDefault());
-/* gelen telsiz mesajları sırayla, telsiz efektiyle çalınır */
-const queue=[];let playing=false;
-async function play(m,manual){if(muted&&!manual)return;queue.push(m);if(!playing)next()}
-async function next(){const m=queue.shift();if(!m){playing=false;st();return}playing=true;
-  const a=actx();if(!a){playing=false;return}
-  try{const bin=atob(m.a),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    const buf=await new Promise((res,rej)=>{const p=a.decodeAudioData(u.buffer,res,rej);if(p&&p.catch)p.catch(rej)});
-    const t0=a.currentTime+.05;noise(t0,.18,.22);chirp(t0,1100);
-    const s=a.createBufferSource();s.buffer=buf;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=350;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
-    const sh=a.createWaveShaper();const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(2.2*x)}sh.curve=c;const g=a.createGain();g.gain.value=1.25;
-    s.connect(hp).connect(lp).connect(sh).connect(g).connect(a.destination);s.start(t0+.18);
-    st('📻 '+m.n+' konuşuyor',1);bubble(m.id,'📻 konuşuyor',buf.duration*1000+400);
-    s.onended=()=>{noise(a.currentTime,.12,.18);setTimeout(next,250)}}
-  catch(err){st('📻 '+m.n+' · ses çalınamadı',1);setTimeout(next,1200)}}
+addEventListener('pagehide',()=>{if(talking)telStop();releaseMic()});
+/* ---- alıcı: parçaları geldikçe sıraya koyup telsiz efektiyle çalar ---- */
+let chain=null,nextT=0;const rxs={};let rxCur=null,rxEndT=null;
+function getChain(){const a=actx();if(chain&&chain.ctx===a)return chain;
+  const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=320;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3100;
+  const sh=a.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++)c[i]=Math.tanh(2*(i/128-1));sh.curve=c;
+  const g=a.createGain();g.gain.value=1.6;hp.connect(lp).connect(sh).connect(g).connect(a.destination);chain={ctx:a,in:hp};return chain}
+function playPcm(u,manual){const a=actx();if(!a||!u.length)return 0;if(a.state==='suspended')a.resume();
+  const buf=a.createBuffer(1,u.length,SR),d=buf.getChannelData(0);for(let i=0;i<u.length;i++)d[i]=MUD[u[i]];
+  const s=a.createBufferSource();s.buffer=buf;s.connect(getChain().in);
+  const now=a.currentTime;if(nextT<now+.05){nextT=now+.35;noise(nextT-.15,.15,.2);chirp(nextT-.15,1100)}
+  s.start(nextT);nextT+=buf.duration;return nextT}
+function rxPart(m){const k=m.id+':'+m.s;let r=rxs[k];
+  if(!r){r=rxs[k]={n:m.n,id:m.id,parts:[],t0:performance.now()};for(const kk in rxs)if(performance.now()-rxs[kk].t0>120000)delete rxs[kk]}
+  const u=b64d(m.a);r.parts.push(u);
+  if(!muted){const end=playPcm(u);rxCur=r.n;st('📻 '+r.n+' konuşuyor',1);bubble(m.id,'📻 konuşuyor',3000);
+    clearTimeout(rxEndT);rxEndT=setTimeout(()=>{st();if(m.e)delete window.__chatB[m.id]},Math.max(0,(end-actx().currentTime)*1000)+(m.e?150:1500))}
+  if(m.e){const all=new Uint8Array(r.parts.reduce((n,p)=>n+p.length,0));let o=0;for(const p of r.parts){all.set(p,o);o+=p.length}
+    if(!muted)noise(Math.max(nextT,actx().currentTime),.12,.18);
+    const t={n:r.n,id:r.id,pcm:all,d:all.length/SR*1000,tel:1};add(t);if(!open)feed('<b>'+esc(r.n)+':</b> 📻 telsiz'+(muted?' (ses kapalı)':''));delete rxs[k]}}
+function replay(m){playPcm(m.pcm,true);st('📻 '+m.n+' (tekrar)',1);setTimeout(()=>st(),m.d+600)}
 /* ---- ağdan gelenler ---- */
 function recv(m){if(!m||m.id===me.id)return;const n=String(m.n||'Oyuncu').slice(0,14);
   if(m.t==='chat'){const x=String(m.x||'').slice(0,120);if(!x)return;add({n,x});bubble(m.id,x);if(!open)feed('<b>'+esc(n)+':</b> '+esc(x));chirp(actx()&&ac.currentTime,1500)}
-  else if(m.t==='tel'&&typeof m.a==='string'&&m.a.length<200000){const t={n,id:m.id,a:m.a,d:+m.d||0,tel:1};add(t);if(!open)feed('<b>'+esc(n)+':</b> 📻 telsiz'+(muted?' (ses kapalı)':''));play(t)}}
+  else if(m.t==='tel'&&typeof m.a==='string'&&m.a.length<40000)rxPart({id:m.id,n,s:m.s|0,a:m.a,e:m.e}) }
 function flash(t){const b=$('#toast');if(!b)return;b.textContent=t;b.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>b.hidden=true,2600)}
 return {start(n,m){net=n;me=m;$('#cBtns').hidden=false},recv};
 })();

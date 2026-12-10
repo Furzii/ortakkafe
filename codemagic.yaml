@@ -34,7 +34,7 @@ workflows:
           $PB -c "Delete :NSUserTrackingUsageDescription" $PLIST 2>/dev/null || true
           $PB -c "Add :NSUserTrackingUsageDescription string Bu izin size daha ilgili reklamlar göstermek için kullanılır." $PLIST
           $PB -c "Delete :NSMicrophoneUsageDescription" $PLIST 2>/dev/null || true
-          $PB -c "Add :NSMicrophoneUsageDescription string Telsizle arkadaşlarına sesli mesaj göndermek için mikrofon kullanılır. Yalnızca telsiz düğmesine basılı tutarken kayıt yapılır." $PLIST
+          $PB -c "Add :NSMicrophoneUsageDescription string Telsizle arkadaşlarına sesli mesaj göndermek için mikrofon kullanılır. Yalnızca telsiz düğmesine basıp konuşurken ses iletilir." $PLIST
           $PB -c "Delete :ITSAppUsesNonExemptEncryption" $PLIST 2>/dev/null || true
           $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST
           $PB -c "Delete :UIRequiresFullScreen" $PLIST 2>/dev/null || true
