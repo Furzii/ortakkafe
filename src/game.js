@@ -31,7 +31,7 @@ CITIES.push(...[
 const THEMES=['#2e8b8f','#3b6ea5','#8a4a8f','#a8553a','#4a8a4f','#2f5f7a','#9a3a4a','#5a6a2a'];
 
 /* ---------- kayıt: her şehrin kendi dükkanı ---------- */
-const GKEY='lkonline-'+ONL.shop;
+const GKEY=ONL.skey||('lkonline-'+ONL.shop);
 const fresh=()=>({money:0,un:[],up:{spd:0,cap:0,kaz:0},staff:{kasiyer:0,barista:0,garson:0,pencere:0},sup:{spd:0,cap:0},lv:{s1:0,k1:0,sm:0,s2:0,li:0,bk:0,lk:0,dw:0},inv:{cay:60,kahve:0,simit:0,limonata:0,baklava:0,lokum:0},pend:[],auto:0,rating:4,day:1,dayT:0,mi:0,mp:0,hint:0,ds:{inc:0,tip:0,cust:0,car:0,exp:0,lost:0,br:0,r0:4}});
 let G={name:'Lale Kahvesi',cur:'istanbul',c:{}};
 if(HOST){try{const g=JSON.parse(localStorage.getItem(GKEY)||'null');if(g&&g.c)G=Object.assign(G,g)}catch(e){}}G.cur=ONL.shop;
@@ -1825,7 +1825,7 @@ function snap(){
   const mt={};for(const k in MT)if(k!=='fans'&&k!=='brkQ')mt[k]=MT[k];
   const pl=[{id:ME.id,n:ME.name,ci:0,x:R2(player.x),y:R2(player.y),f:player.face||1,b:player.back?1:0,m:player.mvT>0?1:0,s:player.stack.slice()}];
   for(const o of Object.values(mates))pl.push({id:o.id,n:o.name,ci:o.ci,x:R2(o.x),y:R2(o.y),f:o.face||1,b:o.back?1:0,m:o.mvT>0?1:0,s:o.stack.slice()});
-  const m={t:'snap',shop:ONL.shop,S,money:G.money,sh:shelf,ws:wshelf,dw:dw.n,pi:{},stn:STN.map(s=>[s.stock,R2(s.t)]),zp:ZD.map(z=>z.paid|0),pp:padPaid,
+  const m={t:'snap',hid:ME.id,hst:HST,shop:ONL.shop,S,money:G.money,sh:shelf,ws:wshelf,dw:dw.n,pi:{},stn:STN.map(s=>[s.stock,R2(s.t)]),zp:ZD.map(z=>z.paid|0),pp:padPaid,
     tb:TB.map(t=>[t.dirty,t.occ?occS(t.occ):0]),cu:customers.filter(c=>!TR||fls.has(regOf(c.x,c.y))).map(custS),q:queue.map(c=>c.id),
     sf:staff.filter(s=>!TR||fls.has(s.fl||'zem')).map(s=>[R2(s.x),R2(s.y),s.role,s.stack.slice(),s.face||1,s.back?1:0,s.mvT>0?1:0,s.dn||0]),
     co:couriers.map(o=>[o.id,R2(o.x),R2(o.y),o.st,o.face||1]),ca:cars.map(c=>({y:R2(c.y),st:c.st,col:c.col,order:c.order,at:c.at})),
@@ -1833,16 +1833,17 @@ function snap(){
   for(const k in piles)m.pi[k]=piles[k].v;
   return m;
 }
-let snapAcc=0;
+let snapAcc=0,beaconAcc=0;const HST=Date.now();
 function netTick(dt){
   const now=performance.now();
   for(const id in mates)if(now-mates[id].seen>10000)dropMate(id);
   snapAcc+=dt;
-  if(Object.keys(mates).length&&(snapAcc>=.25||(netDirty&&snapAcc>=.08))){snapAcc=0;netDirty=false;NET.send(snap())}
+  if(Object.keys(mates).length&&(snapAcc>=.3||(netDirty&&snapAcc>=.2))){snapAcc=0;netDirty=false;NET.send(snap())}
+  beaconAcc+=dt;if(beaconAcc>=2){beaconAcc=0;NET.send({t:'host',hid:ME.id,hst:HST})}
   window.__roomCount=1+Object.keys(mates).length;
 }
 /* ---- oyuncu (client): gelen görüntüyü uygula ---- */
-const byId=new Map(),coById=new Map();let lastSnapAt=performance.now(),solKey='',myStackLen=0,hostLost=false;
+const byId=new Map(),coById=new Map();let tookOver=false,lastSnapAt=performance.now(),solKey='',myStackLen=0,hostLost=false;
 function setT(o,x,y){if(o.x==null){o.x=x;o.y=y}o.tx=x;o.ty=y}
 function applySnap(m){
   lastSnapAt=performance.now();if(hostLost){hostLost=false;$('#netLost').hidden=true}
@@ -1897,10 +1898,12 @@ function clientUpdate(dt){
   floats.forEach(f=>f.life-=dt*.9);floats=floats.filter(f=>f.life>0);
   for(const b of bills)b.t+=dt/(b.d||1);
   const moving=(player.mvT||0)>0;posAcc+=dt;
-  if(posAcc>=(moving?.125:1)||moving!==lastMoving){posAcc=0;lastMoving=moving;NET.send({t:'pos',id:ME.id,n:ME.name,x:R2(player.x),y:R2(player.y),f:player.face||1,b:player.back?1:0,m:moving?1:0,s:moving?0:1})}
+  if(posAcc>=(moving?.25:1)||moving!==lastMoving){posAcc=0;lastMoving=moving;NET.send({t:'pos',id:ME.id,n:ME.name,x:R2(player.x),y:R2(player.y),f:player.face||1,b:player.back?1:0,m:moving?1:0,s:moving?0:1})}
   $('#dayT').textContent=S.day+'. gün · '+clockStr();$('#dayB').style.width=(S.dayT/DAYLEN*100)+'%';
   hudTop();misAcc+=dt;if(misAcc>.5){misAcc=0;hudMission()}
-  if(!hostLost&&performance.now()-lastSnapAt>7000){hostLost=true;$('#netLost').hidden=false}
+  const gap=performance.now()-lastSnapAt;
+  if(!hostLost&&gap>6000){hostLost=true;$('#netLost').hidden=false}
+  if(gap>14000&&!tookOver&&ONL.onHostLost){tookOver=true;ONL.onHostLost()}
 }
 /* ---- mesajlar ---- */
 NET.on(m=>{
@@ -1913,14 +1916,18 @@ NET.on(m=>{
       if(m.t==='pos'&&isFinite(+m.x)&&isFinite(+m.y)){setT(o,+m.x,+m.y);o.face=m.f;o.back=!!m.b;o.still=!!m.s}}
     else if(m.t==='bye')dropMate(m.id);
     else if(m.t==='cmd'&&mates[m.id]){mates[m.id].seen=performance.now();runCmd(m.c,mates[m.id])}
-    else if(m.t==='snap'&&m.id!==ME.id){/* başka bir kurucu: yok say */}
+    else if((m.t==='snap'||m.t==='host')&&m.hid&&m.hid!==ME.id){
+      /* aynı odayı iki telefon birden açmış: önce açan kalır, sonra açan oyuncu olarak yeniden bağlanır */
+      if((m.hst<HST||(m.hst===HST&&m.hid<ME.id))&&!demoted&&ONL.onDemote){demoted=true;leaving=true;ONL.onDemote()}}
   }else{
     if(m.t==='snap')applySnap(m);
     else if(m.t==='full'&&m.to===ME.id){ONL.onFull&&ONL.onFull()}
-    else if(m.t==='bye'&&m.host){hostLost=true;$('#netLost').hidden=false}
+    else if(m.t==='bye'&&m.host){hostLost=true;$('#netLost').hidden=false;lastSnapAt=Math.min(lastSnapAt,performance.now()-14000+1500+Math.random()*2500)}
+    else if(m.t==='host'&&!hostLost)lastSnapAt=Math.max(lastSnapAt,performance.now()-4000)
   }
 });
-addEventListener('pagehide',()=>{if(HOST)store();NET.send({t:'bye',id:ME.id,host:HOST?1:0})});
+let demoted=false;
+addEventListener('pagehide',()=>{if(HOST&&!demoted)store();NET.send({t:'bye',id:ME.id,host:HOST?1:0})});
 if(!HOST){NET.send({t:'hi',id:ME.id,n:ME.name,name:ME.name});setInterval(()=>{if(performance.now()-lastSnapAt>2500)NET.send({t:'hi',id:ME.id,name:ME.name})},2000);if(ONL.first)applySnap(ONL.first)}
 $('#mapBtn').hidden=true;
 window.__players=()=>[ME.name,...matesList().map(o=>o.name)];
