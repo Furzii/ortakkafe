@@ -321,7 +321,7 @@ $('#rmClose').addEventListener('click',()=>{$('#roomMenu').hidden=true});
 function flash(t){const b=$('#toast');if(!b)return;b.textContent=t;b.hidden=false;setTimeout(()=>b.hidden=true,2200)}
 function start(opts){if(!window.__startGame){setTimeout(()=>start(opts),50);return}$('#lob').hidden=true;roomPill(room);
   try{history.replaceState(null,'',location.pathname+'?oda='+room+(LOCAL?'&yerel=1':''))}catch(x){}
-  window.__startGame(Object.assign({net:NET,me:{id:me.id,name:me.name}},opts))}
+  window.__startGame(Object.assign({net:NET,me:{id:me.id,name:me.name}},opts));window.__chat&&window.__chat.start(NET,{id:me.id,name:me.name})}
 
 $('#lobCreate').onclick=()=>{err();if(!nameOk())return;hostRoom(Array.from({length:4},()=>ALPH[Math.random()*ALPH.length|0]).join(''),'trabzon',false)};
 {const sv=savedDay('trabzon');if(sv){$('#lobSaved').hidden=false;$('#lobSaved').textContent='Kayıtlı kıraathanen var: '+sv.d+'. gün · '+sv.n+' alan açık. Kurunca kaldığın yerden devam eder.'}}
@@ -366,6 +366,144 @@ else if(urlCode)setTimeout(()=>$('#lobName').value?$('#lobJoin').focus():$('#lob
 })();
 </script>
 
+<!-- ==================== SOHBET ve TELSİZ ==================== -->
+<style>
+.cbtns{position:fixed;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.cbtns[hidden]{display:none}
+.cbtn{position:relative;width:52px;height:52px;border:0;border-radius:50%;background:var(--cream,#fbecd0);box-shadow:0 3px 0 #0003;font-size:24px;line-height:52px;padding:0;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cbtn.tel{width:62px;height:62px;line-height:62px;font-size:28px;background:#2e8b8f;box-shadow:0 4px 0 #154a4c}
+.cbtn.tel.on{background:#d63a1e;box-shadow:0 0 0 6px #d63a1e55,0 4px 0 #7a1a08;animation:telp .8s infinite alternate}
+@keyframes telp{to{box-shadow:0 0 0 14px #d63a1e22,0 4px 0 #7a1a08}}
+.cbtn .bd{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#d63a1e;color:#fff;font:800 12px/20px "Baloo 2",ui-rounded,system-ui,sans-serif;padding:0 5px}
+.cbtn .bd[hidden]{display:none}
+.telst{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:#2a1608ee;color:#fff;border-radius:16px;padding:9px 16px;font:800 15px "Baloo 2",ui-rounded,system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+.telst[hidden]{display:none}
+.telst.rx{background:#1f5fa8ee}
+.cfeed{position:fixed;left:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:5;display:flex;flex-direction:column;gap:4px;max-width:calc(100vw - 90px);pointer-events:none}
+.cfeed div{background:#2a1608cc;color:#fff;border-radius:12px;padding:5px 10px;font:700 14px/1.25 "Baloo 2",ui-rounded,system-ui,sans-serif;transition:opacity .6s;overflow-wrap:anywhere}
+.cfeed b{color:#ffe17a}
+.cpanel{position:fixed;left:0;right:0;bottom:0;z-index:48;height:min(62vh,520px);background:var(--cream,#fbecd0);color:#2a1608;border-radius:22px 22px 0 0;box-shadow:0 -6px 30px #0005;display:flex;flex-direction:column;font-family:"Baloo 2",ui-rounded,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+.cpanel[hidden]{display:none}
+.cpanel .hd{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
+.cpanel .hd b{font-size:20px;flex:1}
+.cpanel .hd button{height:36px;border:0;border-radius:10px;padding:0 12px;font:800 14px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer;background:#e8d4b0;color:#2a1608}
+.cpanel .hd .x{background:#6a3a1c;color:#fff}
+.cpanel .who{padding:0 14px 6px;font-size:13px;opacity:.75}
+.cpanel .ls{flex:1;overflow-y:auto;padding:6px 14px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.cpanel .m{max-width:82%;align-self:flex-start;background:#fff;border-radius:14px 14px 14px 4px;padding:6px 11px;font-size:15px;line-height:1.3;box-shadow:0 1px 0 #0001;overflow-wrap:anywhere}
+.cpanel .m.me{align-self:flex-end;background:#2e8b8f;color:#fff;border-radius:14px 14px 4px 14px}
+.cpanel .m i{display:block;font-style:normal;font-size:12px;font-weight:800;opacity:.7}
+.cpanel .m.tel{cursor:pointer}
+.cpanel .empty{margin:auto;opacity:.55;text-align:center;font-size:14px;padding:0 20px}
+.cpanel .qk{display:flex;gap:6px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}
+.cpanel .qk::-webkit-scrollbar{display:none}
+.cpanel .qk button{flex:none;height:34px;border:0;border-radius:17px;padding:0 12px;background:#fff;color:#2a1608;font:700 14px "Baloo 2",ui-rounded,system-ui,sans-serif;box-shadow:0 1px 0 #0002;cursor:pointer}
+.cpanel form{display:flex;gap:8px;padding:6px 14px 12px}
+.cpanel input{flex:1;height:46px;border:2px solid #e0c8a0;border-radius:14px;padding:0 12px;font:700 16px "Baloo 2",ui-rounded,system-ui,sans-serif;background:#fff;color:#2a1608;-webkit-text-fill-color:#2a1608;user-select:text;-webkit-user-select:text}
+.cpanel input::placeholder{color:#c4ab88;-webkit-text-fill-color:#c4ab88}
+.cpanel form button{height:46px;border:0;border-radius:14px;padding:0 16px;background:#b8361a;color:#fff;font:800 16px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.rmenu{bottom:calc(190px + env(safe-area-inset-bottom))!important}
+</style>
+<div class="cbtns" id="cBtns" hidden>
+ <button class="cbtn" id="cOpen" aria-label="Sohbet">💬<span class="bd" id="cBadge" hidden>0</span></button>
+ <button class="cbtn tel" id="cTel" aria-label="Telsiz: basılı tut ve konuş">📻</button>
+</div>
+<div class="telst" id="cTelSt" hidden></div>
+<div class="cfeed" id="cFeed" aria-live="polite"></div>
+<div class="cpanel" id="cPanel" hidden role="dialog" aria-label="Sohbet">
+ <div class="hd"><b>Sohbet</b><button id="cMute">🔊 Telsiz</button><button class="x" id="cClose">Kapat</button></div>
+ <div class="who" id="cWho"></div>
+ <div class="ls" id="cList"><div class="empty">Henüz mesaj yok. Yaz ya da sağ alttaki 📻 düğmesine basılı tutup konuş.</div></div>
+ <div class="qk" id="cQuick"></div>
+ <form id="cForm" autocomplete="off"><input id="cIn" maxlength="120" placeholder="Mesaj yaz…" enterkeyhint="send"><button>Gönder</button></form>
+</div>
+<script>
+window.__chat=(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QUICK=['Mutfağa iniyorum ⬇','Terastayım ⬆','Maç katındayım ⚽','Sahildeyim 🌊','Kasaya bak!','Çay lazım!','Masalar kirli!','Yardım et!','Eleman alalım mı?','Süpersin 👏'];
+const MAXMS=8000;
+let net=null,me=null,open=false,unread=0,lastSend=0,msgs=[];
+let muted=false;try{muted=localStorage.getItem('lko-telsiz-off')==='1'}catch(e){}
+window.__chatB=window.__chatB||{};
+const bubble=(id,t,ms)=>{window.__chatB[id]={t:String(t).slice(0,40),until:performance.now()+(ms||5000)}};
+/* ---- ses: tek AudioContext, ilk dokunuşta açılır ---- */
+let ac=null;
+function actx(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
+addEventListener('pointerdown',actx,{capture:true});
+function noise(t0,dur,vol){const a=actx();if(!a)return;const n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.7;const g=a.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start(t0)}
+function chirp(t0,fr){const a=actx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=fr;g.gain.setValueAtTime(.05,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.09);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+.1)}
+/* ---- arayüz ---- */
+function feed(html){const d=document.createElement('div');d.innerHTML=html;$('#cFeed').appendChild(d);while($('#cFeed').children.length>3)$('#cFeed').firstChild.remove();
+  setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),700)},6000)}
+function badge(){$('#cBadge').hidden=!unread;$('#cBadge').textContent=unread>9?'9+':unread}
+function render(){const L=$('#cList');if(!msgs.length)return;
+  L.innerHTML=msgs.map((m,i)=>`<div class="m${m.me?' me':''}${m.tel?' tel':''}" data-i="${i}"><i>${esc(m.me?'Sen':m.n)}</i>${m.tel?'📻 Telsiz mesajı · '+(m.d/1000).toFixed(1)+' sn'+(m.me?'':' · tekrar dinle'):esc(m.x)}</div>`).join('');
+  L.scrollTop=L.scrollHeight}
+function add(m){msgs.push(m);if(msgs.length>60)msgs.shift();if(open)render();else if(!m.me){unread++;badge()}}
+function who(){const ps=(window.__players&&window.__players())||[];$('#cWho').textContent=ps.length?'Odada: '+ps.join(', '):''}
+$('#cQuick').innerHTML=QUICK.map(q=>`<button type="button">${esc(q)}</button>`).join('');
+$('#cQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)send(b.textContent)});
+$('#cOpen').addEventListener('click',()=>{open=true;unread=0;badge();$('#cPanel').hidden=false;who();render()});
+$('#cClose').addEventListener('click',()=>{open=false;$('#cPanel').hidden=true;$('#cIn').blur()});
+$('#cMute').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('lko-telsiz-off',muted?'1':'0')}catch(e){}muteLbl()});
+const muteLbl=()=>{$('#cMute').textContent=muted?'🔇 Telsiz kapalı':'🔊 Telsiz açık'};muteLbl();
+$('#cForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#cIn').value.trim();if(v&&send(v))$('#cIn').value=''});
+$('#cList').addEventListener('click',e=>{const d=e.target.closest('.m.tel');if(!d)return;const m=msgs[+d.dataset.i];if(m&&m.a&&!m.me)play(m,true)});
+function send(text){const now=performance.now();if(!net||now-lastSend<350)return false;lastSend=now;
+  const x=String(text).replace(/\s+/g,' ').trim().slice(0,120);if(!x)return false;
+  net.send({t:'chat',id:me.id,n:me.name,x});add({me:1,n:me.name,x});bubble(me.id,x);return true}
+/* ---- telsiz: bas-konuş ---- */
+let stream=null,rec=null,chunks=[],recT0=0,recTick=null,pressed=false,cancel=false;
+const pickMime=()=>{if(!window.MediaRecorder)return null;for(const t of ['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'])try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return ''};
+function st(t,rx){const e=$('#cTelSt');if(!t){e.hidden=true;return}e.textContent=t;e.className='telst'+(rx?' rx':'');e.hidden=false}
+function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function telDown(e){e.preventDefault();e.stopPropagation();actx();if(rec||pressed)return;pressed=true;cancel=false;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||pickMime()===null){pressed=false;flash('Bu cihaz telsizi desteklemiyor, yazılı sohbeti kullanabilirsin');return}
+  st('🎙 Mikrofon açılıyor…');
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(err){pressed=false;st();flash('Mikrofon izni verilmedi. Telsiz için ayarlardan mikrofona izin ver.');return}
+  if(!pressed){stopStream();st();return}
+  const mt=pickMime();try{rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:24000},mt?{mimeType:mt}:{}))}catch(err){try{rec=new MediaRecorder(stream)}catch(e2){pressed=false;stopStream();st();flash('Telsiz başlatılamadı');return}}
+  chunks=[];rec.ondataavailable=ev=>{if(ev.data&&ev.data.size)chunks.push(ev.data)};rec.onstop=finish;
+  rec.start();recT0=performance.now();$('#cTel').classList.add('on');chirp(actx()&&ac.currentTime,1200);
+  bubble(me.id,'📻 …',MAXMS);
+  recTick=setInterval(()=>{const s=(performance.now()-recT0)/1000;st('🔴 Konuşuyorsun '+s.toFixed(0)+' sn · bırakınca gider');if(s*1000>=MAXMS)telUp()},200)}
+function telUp(e){if(e){e.preventDefault();e.stopPropagation()}pressed=false;clearInterval(recTick);$('#cTel').classList.remove('on');
+  if(rec&&rec.state==='recording'){if(performance.now()-recT0<400){cancel=true;flash('Telsiz: konuşmak için düğmeyi basılı tut')}rec.stop()}else st()}
+async function finish(){const r=rec;rec=null;stopStream();st();delete window.__chatB[me.id];
+  if(cancel||!chunks.length)return;const d=Math.min(MAXMS,performance.now()-recT0);
+  const blob=new Blob(chunks,{type:(r&&r.mimeType)||chunks[0].type||'audio/mp4'});
+  if(blob.size>120000){flash('Telsiz mesajı çok uzun oldu');return}
+  const a=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.readAsDataURL(blob)});
+  net.send({t:'tel',id:me.id,n:me.name,a,mt:blob.type,d:Math.round(d)});
+  chirp(actx()&&ac.currentTime,800);add({me:1,n:me.name,tel:1,d});bubble(me.id,'📻 Telsiz',1500)}
+const tb=$('#cTel');tb.addEventListener('pointerdown',telDown);
+for(const ev of ['pointerup','pointercancel','pointerleave'])tb.addEventListener(ev,telUp);
+tb.addEventListener('contextmenu',e=>e.preventDefault());
+/* gelen telsiz mesajları sırayla, telsiz efektiyle çalınır */
+const queue=[];let playing=false;
+async function play(m,manual){if(muted&&!manual)return;queue.push(m);if(!playing)next()}
+async function next(){const m=queue.shift();if(!m){playing=false;st();return}playing=true;
+  const a=actx();if(!a){playing=false;return}
+  try{const bin=atob(m.a),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const buf=await new Promise((res,rej)=>{const p=a.decodeAudioData(u.buffer,res,rej);if(p&&p.catch)p.catch(rej)});
+    const t0=a.currentTime+.05;noise(t0,.18,.22);chirp(t0,1100);
+    const s=a.createBufferSource();s.buffer=buf;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=350;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+    const sh=a.createWaveShaper();const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(2.2*x)}sh.curve=c;const g=a.createGain();g.gain.value=1.25;
+    s.connect(hp).connect(lp).connect(sh).connect(g).connect(a.destination);s.start(t0+.18);
+    st('📻 '+m.n+' konuşuyor',1);bubble(m.id,'📻 konuşuyor',buf.duration*1000+400);
+    s.onended=()=>{noise(a.currentTime,.12,.18);setTimeout(next,250)}}
+  catch(err){st('📻 '+m.n+' · ses çalınamadı',1);setTimeout(next,1200)}}
+/* ---- ağdan gelenler ---- */
+function recv(m){if(!m||m.id===me.id)return;const n=String(m.n||'Oyuncu').slice(0,14);
+  if(m.t==='chat'){const x=String(m.x||'').slice(0,120);if(!x)return;add({n,x});bubble(m.id,x);if(!open)feed('<b>'+esc(n)+':</b> '+esc(x));chirp(actx()&&ac.currentTime,1500)}
+  else if(m.t==='tel'&&typeof m.a==='string'&&m.a.length<200000){const t={n,id:m.id,a:m.a,d:+m.d||0,tel:1};add(t);if(!open)feed('<b>'+esc(n)+':</b> 📻 telsiz'+(muted?' (ses kapalı)':''));play(t)}}
+function flash(t){const b=$('#toast');if(!b)return;b.textContent=t;b.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>b.hidden=true,2600)}
+return {start(n,m){net=n;me=m;$('#cBtns').hidden=false},recv};
+})();
+</script>
 
 <script>
 window.__startGame=function(ONL){
@@ -2086,6 +2224,7 @@ function draw(){
   else if(m.at==='table'){const t=TB.find(t=>t.occ&&t.occ.phase==='order')||TB[0];tgt=[t.x,t.y,2.6]}
   else if(m.at==='s1pad')tgt=[STN[0].px,STN[0].py,.3];else if(m.at==='dwpad')tgt=[DW.x+DW.w+1.05,DW.y+.45,.3];
   if(tgt){const p=P(tgt[0],tgt[1],tgt[2]),b=Math.sin(T*6)*5;poly([[p[0]-10,p[1]-28+b],[p[0]+10,p[1]-28+b],[p[0],p[1]-12+b]],'#ffd34d','#8a5a10',2)}
+  drawChatBubbles();
   floats.forEach(f=>{const p=P(f.x,f.y,1.2+(1-f.life)*1.5);ctx.globalAlpha=Math.min(1,f.life*2);text(f.t,p[0],p[1],16,f.c);ctx.globalAlpha=1});
   if(clipOn)ctx.restore();
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -2150,6 +2289,12 @@ window.__game={MT,macGoal,macFull,openOffice,step(n){for(let i=0;i<n;i++)update(
 const R2=v=>Math.round(v*100)/100;
 function sendCmd(c){if(HOST)return runCmd(c,player);NET.send({t:'cmd',id:ME.id,c})}
 function matesList(){return HOST?Object.values(mates):remote}
+function drawChatBubbles(){const B=window.__chatB;if(!B)return;const now=performance.now(),me=regOf(player.x,player.y);
+  for(const [o,id] of [[player,ME.id],...matesList().map(o=>[o,o.id])]){const b=B[id];if(!b||now>b.until||regOf(o.x,o.y)!==me)continue;
+    const p=P(o.x,o.y,3.05);ctx.font='700 13px "Baloo 2",sans-serif';const t=b.t.length>28?b.t.slice(0,27)+'…':b.t,w=Math.max(40,ctx.measureText(t).width+18);
+    ctx.globalAlpha=Math.min(1,(b.until-now)/400);ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(p[0]-w/2,p[1]-28,w,26,11);ctx.fill();
+    ctx.beginPath();ctx.moveTo(p[0]-6,p[1]-3);ctx.lineTo(p[0],p[1]+5);ctx.lineTo(p[0]+6,p[1]-3);ctx.fill();
+    ctx.fillStyle='#2a1608';ctx.textAlign='center';ctx.fillText(t,p[0],p[1]-10);ctx.globalAlpha=1}}
 function drawMate(o){
   person(o,PCOL[o.ci%4],'#f2c9a0','#2a1a10',{apron:'#fff6e6',fes:true,stack:o.stack,leg:'#2a1a10'});
   const p=P(o.x,o.y,2.35);text(o.name,p[0],p[1],12,'#fff');
@@ -2268,6 +2413,7 @@ function clientUpdate(dt){
 /* ---- mesajlar ---- */
 NET.on(m=>{
   if(!m||typeof m!=='object')return;
+  if(m.t==='chat'||m.t==='tel'){window.__chat&&window.__chat.recv(m);return}
   if(HOST){
     if(m.t==='hi'||m.t==='pos'){let o=mates[m.id];
       if(!o){if(Object.keys(mates).length>=3){NET.send({t:'full',to:m.id});return}o=addMate(m)}
@@ -2285,6 +2431,7 @@ NET.on(m=>{
 addEventListener('pagehide',()=>{if(HOST)store();NET.send({t:'bye',id:ME.id,host:HOST?1:0})});
 if(!HOST){NET.send({t:'hi',id:ME.id,n:ME.name,name:ME.name});setInterval(()=>{if(performance.now()-lastSnapAt>2500)NET.send({t:'hi',id:ME.id,name:ME.name})},2000);if(ONL.first)applySnap(ONL.first)}
 $('#mapBtn').hidden=true;
+window.__players=()=>[ME.name,...matesList().map(o=>o.name)];
 if(TR){const c=document.querySelector('.hud .col');if(c&&!document.getElementById('klv')){const d=document.createElement('div');d.className='pill star';d.id='klv';d.style.cssText='font-size:11px;line-height:1.15;white-space:normal;max-width:112px;padding:4px 10px';c.appendChild(d)}checkLevel(true);lastHud=''}
 $('#title').hidden=true;paused=false;last=performance.now();actx();
 window.__online={get mates(){return mates},get remote(){return remote},snap,HOST};

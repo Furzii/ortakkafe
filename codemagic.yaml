@@ -25,7 +25,7 @@ workflows:
         script: |
           if [ ! -d ios ]; then npx cap add ios --packagemanager CocoaPods; fi
           npx cap sync ios
-      - name: Info.plist ayarları (AdMob, takip izni, dikey ekran)
+      - name: Info.plist ayarları (AdMob, takip izni, mikrofon, dikey ekran)
         script: |
           PLIST=ios/App/App/Info.plist
           PB=/usr/libexec/PlistBuddy
@@ -33,6 +33,8 @@ workflows:
           $PB -c "Add :GADApplicationIdentifier string $ADMOB_APP_ID" $PLIST
           $PB -c "Delete :NSUserTrackingUsageDescription" $PLIST 2>/dev/null || true
           $PB -c "Add :NSUserTrackingUsageDescription string Bu izin size daha ilgili reklamlar göstermek için kullanılır." $PLIST
+          $PB -c "Delete :NSMicrophoneUsageDescription" $PLIST 2>/dev/null || true
+          $PB -c "Add :NSMicrophoneUsageDescription string Telsizle arkadaşlarına sesli mesaj göndermek için mikrofon kullanılır. Yalnızca telsiz düğmesine basılı tutarken kayıt yapılır." $PLIST
           $PB -c "Delete :ITSAppUsesNonExemptEncryption" $PLIST 2>/dev/null || true
           $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST
           $PB -c "Delete :UIRequiresFullScreen" $PLIST 2>/dev/null || true

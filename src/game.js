@@ -1716,6 +1716,7 @@ function draw(){
   else if(m.at==='table'){const t=TB.find(t=>t.occ&&t.occ.phase==='order')||TB[0];tgt=[t.x,t.y,2.6]}
   else if(m.at==='s1pad')tgt=[STN[0].px,STN[0].py,.3];else if(m.at==='dwpad')tgt=[DW.x+DW.w+1.05,DW.y+.45,.3];
   if(tgt){const p=P(tgt[0],tgt[1],tgt[2]),b=Math.sin(T*6)*5;poly([[p[0]-10,p[1]-28+b],[p[0]+10,p[1]-28+b],[p[0],p[1]-12+b]],'#ffd34d','#8a5a10',2)}
+  drawChatBubbles();
   floats.forEach(f=>{const p=P(f.x,f.y,1.2+(1-f.life)*1.5);ctx.globalAlpha=Math.min(1,f.life*2);text(f.t,p[0],p[1],16,f.c);ctx.globalAlpha=1});
   if(clipOn)ctx.restore();
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -1780,6 +1781,12 @@ window.__game={MT,macGoal,macFull,openOffice,step(n){for(let i=0;i<n;i++)update(
 const R2=v=>Math.round(v*100)/100;
 function sendCmd(c){if(HOST)return runCmd(c,player);NET.send({t:'cmd',id:ME.id,c})}
 function matesList(){return HOST?Object.values(mates):remote}
+function drawChatBubbles(){const B=window.__chatB;if(!B)return;const now=performance.now(),me=regOf(player.x,player.y);
+  for(const [o,id] of [[player,ME.id],...matesList().map(o=>[o,o.id])]){const b=B[id];if(!b||now>b.until||regOf(o.x,o.y)!==me)continue;
+    const p=P(o.x,o.y,3.05);ctx.font='700 13px "Baloo 2",sans-serif';const t=b.t.length>28?b.t.slice(0,27)+'…':b.t,w=Math.max(40,ctx.measureText(t).width+18);
+    ctx.globalAlpha=Math.min(1,(b.until-now)/400);ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(p[0]-w/2,p[1]-28,w,26,11);ctx.fill();
+    ctx.beginPath();ctx.moveTo(p[0]-6,p[1]-3);ctx.lineTo(p[0],p[1]+5);ctx.lineTo(p[0]+6,p[1]-3);ctx.fill();
+    ctx.fillStyle='#2a1608';ctx.textAlign='center';ctx.fillText(t,p[0],p[1]-10);ctx.globalAlpha=1}}
 function drawMate(o){
   person(o,PCOL[o.ci%4],'#f2c9a0','#2a1a10',{apron:'#fff6e6',fes:true,stack:o.stack,leg:'#2a1a10'});
   const p=P(o.x,o.y,2.35);text(o.name,p[0],p[1],12,'#fff');
@@ -1898,6 +1905,7 @@ function clientUpdate(dt){
 /* ---- mesajlar ---- */
 NET.on(m=>{
   if(!m||typeof m!=='object')return;
+  if(m.t==='chat'||m.t==='tel'){window.__chat&&window.__chat.recv(m);return}
   if(HOST){
     if(m.t==='hi'||m.t==='pos'){let o=mates[m.id];
       if(!o){if(Object.keys(mates).length>=3){NET.send({t:'full',to:m.id});return}o=addMate(m)}
@@ -1915,6 +1923,7 @@ NET.on(m=>{
 addEventListener('pagehide',()=>{if(HOST)store();NET.send({t:'bye',id:ME.id,host:HOST?1:0})});
 if(!HOST){NET.send({t:'hi',id:ME.id,n:ME.name,name:ME.name});setInterval(()=>{if(performance.now()-lastSnapAt>2500)NET.send({t:'hi',id:ME.id,name:ME.name})},2000);if(ONL.first)applySnap(ONL.first)}
 $('#mapBtn').hidden=true;
+window.__players=()=>[ME.name,...matesList().map(o=>o.name)];
 if(TR){const c=document.querySelector('.hud .col');if(c&&!document.getElementById('klv')){const d=document.createElement('div');d.className='pill star';d.id='klv';d.style.cssText='font-size:11px;line-height:1.15;white-space:normal;max-width:112px;padding:4px 10px';c.appendChild(d)}checkLevel(true);lastHud=''}
 $('#title').hidden=true;paused=false;last=performance.now();actx();
 window.__online={get mates(){return mates},get remote(){return remote},snap,HOST};

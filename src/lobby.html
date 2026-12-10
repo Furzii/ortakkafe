@@ -128,7 +128,7 @@ $('#rmClose').addEventListener('click',()=>{$('#roomMenu').hidden=true});
 function flash(t){const b=$('#toast');if(!b)return;b.textContent=t;b.hidden=false;setTimeout(()=>b.hidden=true,2200)}
 function start(opts){if(!window.__startGame){setTimeout(()=>start(opts),50);return}$('#lob').hidden=true;roomPill(room);
   try{history.replaceState(null,'',location.pathname+'?oda='+room+(LOCAL?'&yerel=1':''))}catch(x){}
-  window.__startGame(Object.assign({net:NET,me:{id:me.id,name:me.name}},opts))}
+  window.__startGame(Object.assign({net:NET,me:{id:me.id,name:me.name}},opts));window.__chat&&window.__chat.start(NET,{id:me.id,name:me.name})}
 
 $('#lobCreate').onclick=()=>{err();if(!nameOk())return;hostRoom(Array.from({length:4},()=>ALPH[Math.random()*ALPH.length|0]).join(''),'trabzon',false)};
 {const sv=savedDay('trabzon');if(sv){$('#lobSaved').hidden=false;$('#lobSaved').textContent='Kayıtlı kıraathanen var: '+sv.d+'. gün · '+sv.n+' alan açık. Kurunca kaldığın yerden devam eder.'}}
