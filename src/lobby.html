@@ -29,6 +29,12 @@
 .lob .shop .bn{height:52px;display:flex;align-items:flex-end;padding:6px 10px;color:#fff;font-weight:800;font-size:17px;line-height:1.05;text-shadow:0 2px 0 #0004}
 .lob .shop .ds{padding:6px 10px 9px;font-size:12px;line-height:1.25;opacity:.85;flex:1}
 .lob .shop .sv{margin:0 10px 9px;font-size:12px;font-weight:800;color:#2d7a2f}
+.lob .tabs{display:flex;background:#00000026;border-radius:16px;padding:4px;gap:4px}
+.lob .tabs button{flex:1;height:42px;border:0;border-radius:12px;background:transparent;color:#fff;font:800 17px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
+.lob .tabs button.on{background:var(--cream,#fbecd0);color:#2a1608}
+.lob .fm{display:flex;flex-direction:column;gap:10px}.lob .fm .f[hidden]{display:none}
+.lob .acc{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;opacity:.9}
+.lob .acc button{border:0;background:#ffffff26;color:#fff;border-radius:10px;height:36px;padding:0 12px;font:800 14px "Baloo 2",ui-rounded,system-ui,sans-serif;cursor:pointer}
 .lob .wait{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
 .lob .dot{width:14px;height:14px;border-radius:50%;background:#ffe9b0;animation:lp 1s infinite alternate}
 @keyframes lp{to{opacity:.25}}
@@ -46,23 +52,32 @@
 .netlost button{border:0;border-radius:10px;background:#b8361a;color:#fff;font:800 14px "Baloo 2",ui-rounded,system-ui,sans-serif;height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
 </style>
 <div class="lob" id="lob">
- <div class="in" id="lobHome">
+ <div class="in" id="lobAuth" hidden>
   <div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e8b04a"/><circle cx="50" cy="50" r="40" fill="#fff6e6"/><ellipse cx="50" cy="78" rx="22" ry="5" fill="#d8b070"/><path d="M36 22h28c-1 14-9 20-9 28s9 14 10 26H35c1-12 10-18 10-26s-8-14-9-28z" fill="#c2421c" stroke="#8a1f0c" stroke-width="2.5"/></svg>
    <h1>Lale Kıraathanesi<small>Trabzon · 2-4 kişi online</small></h1></div>
-  <div class="card2"><label for="lobName">Adın</label><input id="lobName" maxlength="14" autocomplete="nickname" placeholder="Örn. Mert"></div>
-  <button class="big" id="lobCreate">Kıraathaneni kur</button><div class="saved" id="lobSaved" hidden></div>
+  <div class="tabs"><button id="tabIn" class="on">Giriş yap</button><button id="tabUp">Kayıt ol</button></div>
+  <form class="card2 fm" id="authForm" autocomplete="on">
+   <div class="f"><label for="auId">E-posta veya telefon numarası</label><input id="auId" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="ornek@mail.com ya da 05xx xxx xx xx"></div>
+   <div class="f"><label for="auPw">Şifre</label><input id="auPw" type="password" autocomplete="current-password" placeholder="En az 6 karakter"></div>
+   <div class="f" id="auNameF" hidden><label for="auName">Oyundaki adın</label><input id="auName" maxlength="14" autocomplete="nickname" placeholder="Örn. Mert"></div>
+   <button class="big" id="auGo">Giriş yap</button>
+  </form>
+  <div class="err" id="auErr" role="alert"></div>
+  <p class="hint">Bir kez giriş yaparsın, oyun seni ve en son oynadığın kıraathaneyi hatırlar. Kendi oda kodun hep aynı kalır, arkadaşların bir kez girer. Kıraathanenin kaydı da hesabına yedeklenir; telefon değiştirsen de kaldığın yerden devam edersin.</p>
+ </div>
+ <div class="in" id="lobHome" hidden>
+  <div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e8b04a"/><circle cx="50" cy="50" r="40" fill="#fff6e6"/><ellipse cx="50" cy="78" rx="22" ry="5" fill="#d8b070"/><path d="M36 22h28c-1 14-9 20-9 28s9 14 10 26H35c1-12 10-18 10-26s-8-14-9-28z" fill="#c2421c" stroke="#8a1f0c" stroke-width="2.5"/></svg>
+   <h1>Hoş geldin<small id="homeName">-</small></h1></div>
+  <button class="big" id="lobCreate">Kıraathaneme git</button><div class="saved" id="lobSaved"></div>
   <div class="card2"><label for="lobCode">Arkadaşının oda kodu</label><div class="row2"><input id="lobCode" class="code" maxlength="4" inputmode="text" autocapitalize="characters" placeholder="ABCD"><button class="big alt" id="lobJoin">Katıl</button></div></div>
   <div class="err" id="lobErr" role="alert"></div>
-  <p class="hint">Trabzon'da küçük bir kıraathaneyle başlarsınız. Arka salon, maç katı, Karadeniz mutfağı, teras, düğün salonu, sahil ve iskeleyi açarak büyütürsünüz. Kıraathanenin kaydı kuran kişinin telefonunda tutulur; arkadaşların 4 harfli kodla ya da paylaştığın linkle katılır.</p>
- </div>
- <div class="in" id="lobShops" hidden>
-  <button class="back" id="lobBack">← Geri</button>
-  <h1 style="font-size:30px">Hangi dükkânı açalım?</h1>
-  <div class="shops" id="lobGrid"></div>
+  <p class="hint">Bir odaya katıldığında oyun onu hatırlar: uygulamayı her açışında doğrudan o kıraathaneye bağlanırsın. Başka odaya geçmek için oyunda sağ alttaki oda menüsünden "Odadan çık" de.</p>
+  <div class="acc"><span id="homeId"></span><button id="lobOut">Çıkış yap</button></div>
  </div>
  <div class="in" id="lobWait" hidden>
   <div class="logo"><h1 style="font-size:30px" id="lobWaitT">Odaya bağlanılıyor</h1></div>
   <div class="card2 wait"><span class="dot"></span><span id="lobWaitS">Bağlanıyor…</span></div>
+  <button class="big alt" id="lobMine" hidden>Kendi kıraathaneme git</button>
   <button class="back" id="lobCancel">← Vazgeç</button>
  </div>
 </div>
@@ -74,51 +89,100 @@
 const SB_URL='https://ubzntmrhhpnxxqopcsmp.supabase.co',SB_KEY='sb_publishable_BJCxcutKVXEaULQCxtzLHg_jz1UqcMQ';
 const q=new URLSearchParams(location.search),LOCAL=q.has('yerel');
 const $=s=>document.querySelector(s);
-const SHOPS=[
- ['istanbul','Kahvehane','İstanbul · semaver, kahve, simit, arabaya servis','#2e8b8f','#b8361a'],
- ['trabzon','Kıraathane','Trabzon · çay, okey, bilardo, maç odası','#5a3a24','#7a1f2e'],
- ['doner','Dönerci','Döner, ayran, lahmacun, künefe','#8a2a1a','#e8902a'],
- ['lokanta','Esnaf Lokantası','Çorba, pilav, kuru fasulye, karnıyarık','#4a6a3a','#c0402a'],
- ['izmir','Boyozcu','İzmir · boyoz, yumurta, gevrek, kaldırım','#3f7fc4','#1f5fa8'],
- ['pastane','Pastane','Pasta, profiterol, poğaça, çay','#c45a7a','#e8a0b8'],
- ['ankara','Pavyon','Ankara · rakı, meze, sahne, para saçma','#3a1430','#8a1a2a'],
- ['gaziantep','Baklavacı','Gaziantep · fıstıklı baklava çok satar','#8a3a2a','#7aa83a'],
- ['antalya','Sahil Kafesi','Antalya · turistler %30 fazla öder','#e8764a','#2fa0a8'],
- ['kapadokya','Balon Kafe','Kapadokya · sabahları kalabalık iki kat','#c98a6a','#8a3a20']
-];
-const ALPH='ABCDEFGHJKLMNPRSTUVYZ23456789';
-let me={id:null,name:''};
-const IDS=(()=>{try{return LOCAL?sessionStorage:localStorage}catch(e){return null}})();
-try{me.id=IDS&&IDS.getItem('lko-id')}catch(e){}
-if(!me.id){me.id=Math.random().toString(36).slice(2,10);try{IDS&&IDS.setItem('lko-id',me.id)}catch(e){}}
-try{$('#lobName').value=localStorage.getItem('lko-name')||''}catch(e){}
-if(q.get('oda'))$('#lobCode').value=q.get('oda').toUpperCase().slice(0,4);
-const show=id=>{for(const k of ['lobHome','lobShops','lobWait'])$('#'+k).hidden=k!==id};
+const show=id=>{for(const k of ['lobAuth','lobHome','lobWait'])$('#'+k).hidden=k!==id};
 const err=t=>{$('#lobErr').textContent=t||''};
-function nameOk(){const n=$('#lobName').value.trim().slice(0,14);if(!n){err('Önce adını yaz');$('#lobName').focus();return null}me.name=n;try{localStorage.setItem('lko-name',n)}catch(e){}return n}
+const IDS=(()=>{try{return LOCAL?sessionStorage:localStorage}catch(e){return null}})();
+const get=k=>{try{return IDS.getItem(k)}catch(e){return null}},put=(k,v)=>{try{v==null?IDS.removeItem(k):IDS.setItem(k,v)}catch(e){}};
+let me={id:null,name:''},prof=null,tok=get('lko-tok');
+
+/* ---- Supabase istemcisi (tek tane) ---- */
+let _sb=null;
+async function SB(){if(_sb)return _sb;for(let i=0;i<80&&!window.supabase;i++)await new Promise(r=>setTimeout(r,100));
+  if(!window.supabase)throw new Error('Sunucuya bağlanılamadı. İnternetini kontrol et.');
+  _sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:40}}});return _sb}
+
+/* ---- hesap API'si: veritabanı fonksiyonları (yerel testte tarayıcı içi sahte sunucu) ---- */
+const ERR={bad_ident:'Geçerli bir e-posta ya da telefon numarası yaz.',weak_pass:'Şifre en az 6 karakter olmalı.',bad_name:'Oyundaki adını yaz.',
+  exists:'Bu e-posta/telefon zaten kayıtlı. "Giriş yap" sekmesinden gir.',no_account:'Bu e-posta/telefonla kayıt yok. "Kayıt ol" sekmesinden hesap aç.',
+  bad_pass:'Şifre yanlış.',locked:'Çok fazla hatalı deneme. 15 dakika sonra tekrar dene.',no_session:'Oturumun kapanmış, tekrar giriş yap.'};
+const FAKE=LOCAL&&(()=>{const db=()=>{try{return JSON.parse(localStorage.getItem('lko-fakedb')||'{"a":{},"s":{}}')}catch(e){return {a:{},s:{}}}},sv=d=>localStorage.setItem('lko-fakedb',JSON.stringify(d));
+  const norm=x=>{x=String(x||'').trim().toLowerCase();if(x.includes('@'))return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)?x:null;let d=x.replace(/\D/g,'');if(d.length===11&&d[0]==='0')d='90'+d.slice(1);else if(d.length===10&&d[0]==='5')d='90'+d;return d.length>=10&&d.length<=15?'+'+d:null};
+  const pf=a=>({id:a.id,name:a.name,room:a.room,last_room:a.last_room||null,ident:a.ident,save_day:a.save&&a.save.c&&a.save.c.trabzon?a.save.c.trabzon.day:0});
+  const acc=(d,t)=>{const id=d.s[t];if(!id)throw new Error('no_session');return d.a[id]};
+  const ses=(d,a)=>{const t=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);d.s[t]=a.id;return t};
+  return {lko_register({p_ident,p_pass,p_name}){const d=db(),i=norm(p_ident);if(!i)throw new Error('bad_ident');if((p_pass||'').length<6)throw new Error('weak_pass');if(!String(p_name||'').trim())throw new Error('bad_name');
+      if(Object.values(d.a).some(a=>a.ident===i))throw new Error('exists');const a={id:'f'+Math.random().toString(36).slice(2,10),ident:i,pass:p_pass,name:p_name.trim().slice(0,14),room:Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVYZ23456789'[Math.random()*29|0]).join('')};
+      d.a[a.id]=a;const t=ses(d,a);sv(d);return {token:t,me:pf(a)}},
+    lko_login({p_ident,p_pass}){const d=db(),i=norm(p_ident);if(!i)return {error:'bad_ident'};const a=Object.values(d.a).find(a=>a.ident===i);if(!a)return {error:'no_account'};if(a.pass!==p_pass)return {error:'bad_pass'};const t=ses(d,a);sv(d);return {token:t,me:pf(a)}},
+    lko_me({p_token}){return pf(acc(db(),p_token))},
+    lko_set({p_token,p_name,p_last_room}){const d=db(),a=acc(d,p_token);if(p_name)a.name=p_name.slice(0,14);if(p_last_room!=null)a.last_room=p_last_room||null;sv(d);return pf(a)},
+    lko_save_put({p_token,p_save}){const d=db(),a=acc(d,p_token);a.save=p_save;sv(d);return true},
+    lko_save_get({p_token}){return acc(db(),p_token).save||null},
+    lko_logout({p_token}){const d=db();delete d.s[p_token];sv(d);return true}}})();
+async function api(fn,args){
+  if(FAKE){await new Promise(r=>setTimeout(r,60));let d;try{d=FAKE[fn](args)}catch(e){const x=new Error(ERR[e.message]||e.message);x.code=e.message;throw x}if(d&&d.error){const x=new Error(ERR[d.error]);x.code=d.error;throw x}return d}
+  const sb=await SB();const {data,error}=await sb.rpc(fn,args);
+  if(error){const k=Object.keys(ERR).find(k=>(error.message||'').includes(k));const e=new Error(k?ERR[k]:'Sunucu hatası, biraz sonra tekrar dene.');e.code=k||'net';throw e}
+  if(data&&data.error){const e=new Error(ERR[data.error]||data.error);e.code=data.error;throw e}
+  return data}
 
 /* ---- bağlantı: Supabase canlı kanal (yerel testte BroadcastChannel) ---- */
 const NET={h:null,on(f){this.h=f},send(m){try{this._s&&this._s(m)}catch(e){}},
   async open(code){
     if(LOCAL){const bc=new BroadcastChannel('lko-'+code);bc.onmessage=e=>this.h&&this.h(e.data);this._s=m=>bc.postMessage(m);return}
-    for(let i=0;i<50&&!window.supabase;i++)await new Promise(r=>setTimeout(r,100));
-    if(!window.supabase)throw new Error('Bağlantı kütüphanesi yüklenemedi. İnternetini kontrol et.');
-    const sb=window.supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:40}}});
+    const sb=await SB();
     const ch=sb.channel('lko-'+code,{config:{broadcast:{self:false,ack:false}}});
     ch.on('broadcast',{event:'m'},({payload})=>this.h&&this.h(payload));
     await new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('Sunucuya bağlanılamadı')),12000);
       ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(t);res()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(t);rej(new Error('Sunucuya bağlanılamadı'))}})});
     this._s=m=>ch.send({type:'broadcast',event:'m',payload:m});this.ch=ch}
 };
-let room=null;
-/* ---- hatırlanan oda: "Odadan çık" denene kadar yenilemede/açılışta aynı odaya dönülür ---- */
-const RK='lko-room'+(LOCAL?'-yerel':'');
-const saveRoom=o=>{try{IDS.setItem(RK,JSON.stringify(Object.assign({},o,{t:Date.now()})))}catch(e){}};
-const loadRoom=()=>{try{const r=JSON.parse(IDS.getItem(RK)||'null');if(r&&r.code&&r.name&&Date.now()-r.t<30*864e5)return r}catch(e){}return null};
-const clearRoom=()=>{try{IDS.removeItem(RK)}catch(e){}};
-function leaveRoom(){clearRoom();try{NET.send({t:'bye',id:me.id,host:0})}catch(e){}location.href=location.pathname+(LOCAL?'?yerel=1':'')}
+
+/* ---- giriş / kayıt ---- */
+let mode='in';
+function setMode(m){mode=m;$('#tabIn').classList.toggle('on',m==='in');$('#tabUp').classList.toggle('on',m==='up');$('#auNameF').hidden=m!=='up';
+  $('#auGo').textContent=m==='up'?'Kayıt ol ve başla':'Giriş yap';$('#auPw').autocomplete=m==='up'?'new-password':'current-password';$('#auErr').textContent=''}
+$('#tabIn').onclick=()=>setMode('in');$('#tabUp').onclick=()=>setMode('up');
+$('#authForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#auGo');if(b.disabled)return;$('#auErr').textContent='';
+  const id=$('#auId').value.trim(),pw=$('#auPw').value,nm=$('#auName').value.trim();
+  if(!id){$('#auErr').textContent=ERR.bad_ident;return}if(pw.length<6){$('#auErr').textContent=ERR.weak_pass;return}
+  if(mode==='up'&&!nm){$('#auErr').textContent=ERR.bad_name;$('#auName').focus();return}
+  b.disabled=true;const old=b.textContent;b.textContent='Bekle…';
+  try{const r=mode==='up'?await api('lko_register',{p_ident:id,p_pass:pw,p_name:nm}):await api('lko_login',{p_ident:id,p_pass:pw});
+    tok=r.token;put('lko-tok',tok);setProf(r.me);$('#auPw').value='';
+    if(mode==='up'){/* bu cihazdaki eski kayıt hesaba taşınır */await cloudPush(true)}
+    route(true)}
+  catch(x){$('#auErr').textContent=x.message;if(x.code==='no_account')setMode('up')}
+  finally{b.disabled=false;b.textContent=mode==='up'?'Kayıt ol ve başla':'Giriş yap'}});
+function setProf(p){prof=p;me.id=p.id;me.name=p.name;put('lko-prof',JSON.stringify(p));
+  $('#homeName').textContent=p.name;$('#homeId').textContent=p.ident||'';
+  const ld=localDay();const d=Math.max(ld,p.save_day||0);
+  $('#lobSaved').textContent='Oda kodun: '+p.room+' · hep aynı kalır'+(d?' · '+d+'. gün':'')}
+$('#lobOut').onclick=async()=>{try{await api('lko_logout',{p_token:tok})}catch(e){}put('lko-tok',null);put('lko-prof',null);tok=null;prof=null;setMode('in');show('lobAuth')};
+
+/* ---- kıraathane kaydı: telefonda + hesapta yedek ---- */
+const GKEY='lkonline-trabzon';
+const score=g=>{const s=g&&g.c&&g.c.trabzon;return s?(s.day||1)*1000+(s.un||[]).length:0};
+function localDay(){try{const g=JSON.parse(localStorage.getItem(GKEY)||'null');return g&&g.c&&g.c.trabzon?g.c.trabzon.day||1:0}catch(e){return 0}}
+async function cloudPull(){try{const c=await api('lko_save_get',{p_token:tok});if(!c)return;
+  let l=null;try{l=JSON.parse(localStorage.getItem(GKEY)||'null')}catch(e){}
+  if(score(c)>score(l)){localStorage.setItem(GKEY,JSON.stringify(c))}}catch(e){}}
+let lastPush=0,pushT=null;
+async function cloudPush(now){if(!tok)return;let v=null;try{v=localStorage.getItem(GKEY)}catch(e){}if(!v)return;
+  lastPush=Date.now();try{await api('lko_save_put',{p_token:tok,p_save:JSON.parse(v)})}catch(e){}}
+/* oyun her kaydettiğinde çağırır; en fazla 45 saniyede bir sunucuya gider */
+window.__cloudSave=()=>{if(!isHost)return;const w=45000-(Date.now()-lastPush);if(w<=0)cloudPush();else if(!pushT)pushT=setTimeout(()=>{pushT=null;cloudPush()},w)};
+addEventListener('pagehide',()=>{if(!isHost||!tok||LOCAL)return;try{const v=localStorage.getItem(GKEY);if(v&&v.length<60000)
+  fetch(SB_URL+'/rest/v1/rpc/lko_save_put',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({p_token:tok,p_save:JSON.parse(v)})})}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&isHost)cloudPush()});
+
+/* ---- oda ---- */
+let room=null,isHost=false;
+const setLast=code=>{if(prof)prof.last_room=code||null;put('lko-prof',JSON.stringify(prof));api('lko_set',{p_token:tok,p_last_room:code||''}).catch(()=>{})};
+function leaveRoom(){try{NET.send({t:'bye',id:me.id,host:0})}catch(e){}setLast('');try{sessionStorage.setItem('lko-noauto','1')}catch(e){}
+  setTimeout(()=>location.href=location.pathname+(LOCAL?'?yerel=1':''),150)}
 function roomPill(code){$('#roomCode').textContent=code;$('#roomPill').hidden=false;
-  setInterval(()=>{$('#roomN').textContent=(window.__roomCount||1)+'/4 +';const r=loadRoom();if(r&&r.code===code)saveRoom(r)},1000)}
+  setInterval(()=>{$('#roomN').textContent=(window.__roomCount||1)+'/4 +'},1000)}
 $('#roomPill').addEventListener('click',()=>{$('#roomMenu').hidden=!$('#roomMenu').hidden});
 $('#rmShare').addEventListener('click',async()=>{$('#roomMenu').hidden=true;const url=location.origin+location.pathname+'?oda='+room+(LOCAL?'&yerel=1':'');const text='Trabzon\'daki kıraathanemi birlikte işletelim! Oda kodu: '+room;
   try{if(navigator.share){await navigator.share({title:'Lale Kahvesi Online',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -127,49 +191,60 @@ $('#rmLeave').addEventListener('click',()=>{const b=$('#rmLeave');if(!b.dataset.
 $('#rmClose').addEventListener('click',()=>{$('#roomMenu').hidden=true});
 function flash(t){const b=$('#toast');if(!b)return;b.textContent=t;b.hidden=false;setTimeout(()=>b.hidden=true,2200)}
 function start(opts){if(!window.__startGame){setTimeout(()=>start(opts),50);return}$('#lob').hidden=true;roomPill(room);
-  try{history.replaceState(null,'',location.pathname+'?oda='+room+(LOCAL?'&yerel=1':''))}catch(x){}
+  try{history.replaceState(null,'',location.pathname+(LOCAL?'?yerel=1':''))}catch(x){}
   window.__startGame(Object.assign({net:NET,me:{id:me.id,name:me.name}},opts));window.__chat&&window.__chat.start(NET,{id:me.id,name:me.name})}
 
-$('#lobCreate').onclick=()=>{err();if(!nameOk())return;hostRoom(Array.from({length:4},()=>ALPH[Math.random()*ALPH.length|0]).join(''),'trabzon',false)};
-{const sv=savedDay('trabzon');if(sv){$('#lobSaved').hidden=false;$('#lobSaved').textContent='Kayıtlı kıraathanen var: '+sv.d+'. gün · '+sv.n+' alan açık. Kurunca kaldığın yerden devam eder.'}}
-$('#lobBack').onclick=()=>show('lobHome');
-function savedDay(id){try{const g=JSON.parse(localStorage.getItem('lkonline-'+id)||'null');const s=g&&g.c&&g.c[id];return s?{d:s.day||1,n:(s.un||[]).length}:null}catch(e){return null}}
-function renderShops(){$('#lobGrid').innerHTML=SHOPS.map(([id,n,d,c1,c2])=>{const sv=savedDay(id);
-  return `<button class="shop" data-shop="${id}"><span class="bn" style="background:linear-gradient(135deg,${c1},${c2})">${n}</span><span class="ds">${d}</span>${sv?`<span class="sv">Kayıtlı kafe · ${sv.d}. gün</span>`:''}</button>`}).join('')}
-async function hostRoom(code,shop,again){
-  room=code;show('lobWait');$('#lobWaitT').textContent=again?'Kafene dönülüyor':'Oda kuruluyor';$('#lobWaitS').textContent='Oda '+code+' · sunucuya bağlanılıyor…';
-  try{await NET.open(code)}catch(x){show('lobHome');err(x.message+(again?' Sayfayı yenileyince tekrar denenecek.':''));return}
-  saveRoom({code,role:'host',shop,name:me.name});
-  start({role:'host',shop});flash(again?'Oda '+code+' yeniden açıldı, arkadaşların kendiliğinden bağlanır':'Oda kodun: '+code+' · sağ alttan davet et')}
-$('#lobGrid').addEventListener('click',e=>{const b=e.target.closest('[data-shop]');if(!b)return;
-  hostRoom(Array.from({length:4},()=>ALPH[Math.random()*ALPH.length|0]).join(''),b.dataset.shop,false)});
+$('#lobCreate').onclick=()=>{err();hostRoom(false)};
+async function hostRoom(again){
+  const code=prof.room;room=code;isHost=true;show('lobWait');$('#lobMine').hidden=true;
+  $('#lobWaitT').textContent='Kıraathanene gidiliyor';$('#lobWaitS').textContent='Oda '+code+' · kayıt yükleniyor…';
+  await cloudPull();
+  $('#lobWaitS').textContent='Oda '+code+' · sunucuya bağlanılıyor…';
+  try{await NET.open(code)}catch(x){isHost=false;show('lobHome');err(x.message);return}
+  if(prof.last_room)setLast('');
+  start({role:'host',shop:'trabzon'});cloudPush();
+  flash(again?'Kıraathanen açıldı · oda '+code:'Oda kodun: '+code+' · sağ alttan davet et')}
 let joinTimer=null,joinTO=null;
 async function joinRoom(code,again){
-  room=code;show('lobWait');$('#lobWaitT').textContent=again?'Kafene dönülüyor':'Oda '+code;$('#lobWaitS').textContent='Oda '+code+' · bağlanıyor…';
+  if(code===prof.room)return hostRoom(again);
+  room=code;isHost=false;show('lobWait');$('#lobMine').hidden=!again;$('#lobWaitT').textContent=again?'Kafene dönülüyor':'Oda '+code;$('#lobWaitS').textContent='Oda '+code+' · bağlanıyor…';
   try{await NET.open(code)}catch(x){show('lobHome');err(x.message);return}
   $('#lobWaitS').textContent='Oda '+code+' · oda kurucusu aranıyor…';
   let started=false;
   NET.on(m=>{if(!m)return;
-    if(m.t==='full'&&m.to===me.id&&!started){clearInterval(joinTimer);clearTimeout(joinTO);if(again)clearRoom();show('lobHome');err('Bu oda dolu (en fazla 4 kişi).');return}
+    if(m.t==='full'&&m.to===me.id&&!started){clearInterval(joinTimer);clearTimeout(joinTO);if(again)setLast('');show('lobHome');err('Bu oda dolu (en fazla 4 kişi).');return}
     if(started||m.t!=='snap')return;started=true;clearInterval(joinTimer);clearTimeout(joinTO);
-    saveRoom({code,role:'client',name:me.name});
+    if(prof.last_room!==code)setLast(code);
     start({role:'client',shop:m.shop,first:m,onFull(){alert('Oda dolu: en fazla 4 oyuncu.');leaveRoom()}})});
   const hi=()=>NET.send({t:'hi',id:me.id,name:me.name});hi();joinTimer=setInterval(hi,1500);
   /* ilk katılışta 15 sn sonra vazgeç; hatırlanan odada kurucu açana kadar beklemeye devam et */
   if(!again)joinTO=setTimeout(()=>{if(started)return;clearInterval(joinTimer);show('lobHome');err('Oda bulunamadı. Kodu kontrol et, oda kurucusunun oyunu açık olmalı.')},15000);
   else joinTO=setTimeout(()=>{if(!started)$('#lobWaitS').textContent='Oda '+code+' · oda kurucusunun oyunu kapalı. O açınca kendiliğinden bağlanacaksın.'},8000)}
-$('#lobJoin').onclick=()=>{err();if(!nameOk())return;const code=$('#lobCode').value.trim().toUpperCase();
+$('#lobJoin').onclick=()=>{err();const code=$('#lobCode').value.trim().toUpperCase();
   if(!/^[A-Z0-9]{4}$/.test(code)){err('Oda kodu 4 harf olmalı');return}joinRoom(code,false)};
-$('#lobCancel').onclick=leaveRoom;
+$('#lobCancel').onclick=()=>{clearInterval(joinTimer);clearTimeout(joinTO);leaveRoom()};
+$('#lobMine').onclick=()=>{clearInterval(joinTimer);clearTimeout(joinTO);setLast('');location.reload()};
 $('#lobCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lobJoin').click()});
-/* açılışta: hatırlanan oda varsa (ve link başka bir odayı göstermiyorsa) doğrudan oraya dön */
-const saved=loadRoom(),urlCode=(q.get('oda')||'').toUpperCase();
-if(saved&&(!urlCode||urlCode===saved.code)){me.name=saved.name;$('#lobName').value=saved.name;
-  show('lobWait');$('#lobWaitT').textContent='Kafene dönülüyor';$('#lobWaitS').textContent='Oda '+saved.code;
-  /* oyun kodu yüklendikten sonra dön */
-  const go=()=>{if(saved.role==='host'&&saved.shop)hostRoom(saved.code,saved.shop,true);else joinRoom(saved.code,true)};
+
+/* ---- açılış: girişliysen hatırlanan kıraathaneye doğrudan git ---- */
+const urlCode=(q.get('oda')||'').toUpperCase().slice(0,4);
+if(urlCode)$('#lobCode').value=urlCode;
+function route(fresh){show('lobHome');
+  let noauto=false;try{noauto=sessionStorage.getItem('lko-noauto')==='1';sessionStorage.removeItem('lko-noauto')}catch(e){}
+  if(noauto&&!urlCode)return;
+  const go=()=>{if(urlCode&&/^[A-Z0-9]{4}$/.test(urlCode))joinRoom(urlCode,false);
+    else if(prof.last_room&&prof.last_room!==prof.room)joinRoom(prof.last_room,true);
+    else hostRoom(!fresh)};
   if(window.__startGame)go();else window.__lobbyReady=go}
-else if(urlCode)setTimeout(()=>$('#lobName').value?$('#lobJoin').focus():$('#lobName').focus(),100);
+(async()=>{
+  if(!tok){setMode(urlCode?'up':'in');show('lobAuth');if(urlCode)$('#auErr').textContent='Arkadaşının odasına ('+urlCode+') katılmak için önce giriş yap ya da kayıt ol.';return}
+  let cached=null;try{cached=JSON.parse(get('lko-prof')||'null')}catch(e){}
+  if(cached)setProf(cached);
+  show('lobWait');$('#lobWaitT').textContent='Kafene dönülüyor';$('#lobWaitS').textContent='Hesabın açılıyor…';
+  try{setProf(await api('lko_me',{p_token:tok}))}
+  catch(x){if(x.code==='no_session'){put('lko-tok',null);put('lko-prof',null);tok=null;setMode('in');show('lobAuth');$('#auErr').textContent=ERR.no_session;return}
+    if(!cached){show('lobAuth');$('#auErr').textContent=x.message;return}}
+  route(false)})();
 })();
 </script>
 

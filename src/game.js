@@ -62,7 +62,7 @@ document.body.style.background=TH.ground;
 for(const f of CITY.free||[])if(!S.un.includes(f)){S.un.push(f);S.inv[f]=Math.max(S.inv[f],40)}
 const LOADED=G.cur;let leaving=false;
 const PREF=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Preferences;
-const store=()=>{if(leaving||!HOST)return;try{G.c[LOADED]=S;const v=JSON.stringify(G);localStorage.setItem(GKEY,v);if(PREF)PREF.set({key:GKEY,value:v}).catch(()=>{})}catch(e){}};
+const store=()=>{if(leaving||!HOST)return;try{G.c[LOADED]=S;const v=JSON.stringify(G);localStorage.setItem(GKEY,v);if(PREF)PREF.set({key:GKEY,value:v}).catch(()=>{});window.__cloudSave&&window.__cloudSave()}catch(e){}};
 const has=id=>S.un.includes(id);
 const nm=()=>S.name||G.name||'Lale Kahvesi';
 const bName=id=>(G.c[id]&&G.c[id].name)||G.name||'Lale Kahvesi';
@@ -1812,7 +1812,7 @@ function runCmd(c,o){
 }
 function addMate(m){
   const used=new Set(Object.values(mates).map(x=>x.ci));let ci=1;while(used.has(ci))ci++;
-  const o=mates[m.id]={id:m.id,name:String(m.name||'Oyuncu').slice(0,14),ci,x:LY.start[0]+.5*ci,y:LY.start[1]+.3,face:1,back:false,walk:0,mvT:0,stack:[],tk:0,still:true,seen:performance.now()};
+  const o=mates[m.id]={id:m.id,name:String(m.name||m.n||'Oyuncu').slice(0,14),ci,x:LY.start[0]+.5*ci,y:LY.start[1]+.3,face:1,back:false,walk:0,mvT:0,stack:[],tk:0,still:true,seen:performance.now()};
   banner(o.name+' kafeye katıldı!',2200);beep(880,.1);setTimeout(()=>beep(1320,.15),100);netDirty=true;return o;
 }
 function dropMate(id){const o=mates[id];if(!o)return;delete mates[id];banner(o.name+' ayrıldı',2000);netDirty=true}
